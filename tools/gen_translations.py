@@ -1,0 +1,243 @@
+"""Genera strings.json, translations/en.json e translations/it.json."""
+
+import json
+import sys
+from pathlib import Path
+
+BASE = Path(sys.argv[1])
+
+TABLE_HELP = {
+    "it": "Una soglia per riga, nel formato temperatura: valore (es. 24: 20). "
+          "Vale la riga con la soglia più alta non superiore alla temperatura; sotto la prima il valore è 0.",
+    "en": "One threshold per line, as temperature: value (e.g. 24: 20). "
+          "The row with the highest threshold not above the temperature applies; below the first one the value is 0.",
+}
+
+T = {
+    "it": {
+        "plant_title": "Impianto di irrigazione",
+        "name": "Nome",
+        "temp": "Sensore temperatura esterna",
+        "rain": "Sensore pioggia giornaliera",
+        "weather": "Entità meteo (previsioni)",
+        "temp_ref": "Temperatura di riferimento",
+        "output": "Output della tabella",
+        "table": "Tabella delle temperature",
+        "weather_help": "Facoltativa. Servirà per saltare il ciclo se è prevista pioggia.",
+        "options_title": "Modifica impianto",
+        "area_title": "Area",
+        "area_name": "Nome area",
+        "switches": "Switch di irrigazione",
+        "switch_mode": "Più switch: come si aprono",
+        "unit": "Unità di misura",
+        "flow_rate": "Portata (mm/h)",
+        "flow_rate_help": "Obbligatoria se l'area lavora in mm, o se la tabella dà mm e l'area minuti.",
+        "base_value": "Fabbisogno base settimanale",
+        "base_value_help": "Solo con tabella a moltiplicatore, nell'unità dell'area.",
+        "min_duration": "Durata minima di un run",
+        "max_duration": "Durata massima di un run (sicurezza)",
+        "add_area": "Aggiungi area",
+        "reconf_area": "Modifica area",
+        "err_table_format": "Riga non valida: usa temperatura: valore, una per riga.",
+        "err_table_empty": "La tabella è vuota.",
+        "err_table_duplicate": "La stessa temperatura compare due volte.",
+        "err_no_switches": "Scegli almeno uno switch.",
+        "err_switch_in_use": "Uno degli switch è già usato in un'altra area.",
+        "err_flow_rate_required": "Con questa combinazione di unità serve la portata.",
+        "err_base_value_required": "Con la tabella a moltiplicatore serve il fabbisogno base.",
+        "err_min_over_max": "La durata minima deve essere inferiore alla massima.",
+        "abort_reconf": "Area aggiornata.",
+        "ref_max_yesterday": "Massima di ieri",
+        "ref_mean_3d": "Media degli ultimi 3 giorni",
+        "ref_mean_7d": "Media degli ultimi 7 giorni",
+        "out_mm_week": "mm a settimana",
+        "out_min_day": "Minuti al giorno",
+        "out_multiplier": "Moltiplicatore",
+        "mode_parallel": "In parallelo",
+        "mode_serial": "In serie",
+        "unit_mm": "Millimetri",
+        "unit_min": "Minuti",
+        "e_status": "Stato",
+        "s_idle": "In attesa",
+        "s_running": "In irrigazione",
+        "s_paused": "In pausa",
+        "s_disabled": "Disattivato",
+        "e_week_total": "Irrigato settimana",
+        "e_last_run": "Ultima irrigazione",
+        "e_master": "Irrigazione automatica",
+        "e_area_enabled": "Area abilitata",
+        "e_pause_days": "Pausa",
+        "e_manual_duration": "Durata manuale",
+        "e_manual_start": "Avvio manuale",
+    },
+    "en": {
+        "plant_title": "Irrigation system",
+        "name": "Name",
+        "temp": "Outdoor temperature sensor",
+        "rain": "Daily rain sensor",
+        "weather": "Weather entity (forecast)",
+        "temp_ref": "Reference temperature",
+        "output": "Table output",
+        "table": "Temperature table",
+        "weather_help": "Optional. Will be used to skip a cycle when rain is forecast.",
+        "options_title": "Edit system",
+        "area_title": "Area",
+        "area_name": "Area name",
+        "switches": "Irrigation switches",
+        "switch_mode": "Multiple switches: how they open",
+        "unit": "Unit of measurement",
+        "flow_rate": "Flow rate (mm/h)",
+        "flow_rate_help": "Required if the area works in mm, or if the table gives mm and the area minutes.",
+        "base_value": "Weekly base need",
+        "base_value_help": "Only with a multiplier table, in the area's unit.",
+        "min_duration": "Minimum run duration",
+        "max_duration": "Maximum run duration (safety)",
+        "add_area": "Add area",
+        "reconf_area": "Edit area",
+        "err_table_format": "Invalid line: use temperature: value, one per line.",
+        "err_table_empty": "The table is empty.",
+        "err_table_duplicate": "The same temperature appears twice.",
+        "err_no_switches": "Pick at least one switch.",
+        "err_switch_in_use": "One of the switches is already used by another area.",
+        "err_flow_rate_required": "This unit combination needs the flow rate.",
+        "err_base_value_required": "A multiplier table needs the base need.",
+        "err_min_over_max": "Minimum duration must be lower than the maximum.",
+        "abort_reconf": "Area updated.",
+        "ref_max_yesterday": "Yesterday's maximum",
+        "ref_mean_3d": "Mean of the last 3 days",
+        "ref_mean_7d": "Mean of the last 7 days",
+        "out_mm_week": "mm per week",
+        "out_min_day": "Minutes per day",
+        "out_multiplier": "Multiplier",
+        "mode_parallel": "In parallel",
+        "mode_serial": "In series",
+        "unit_mm": "Millimetres",
+        "unit_min": "Minutes",
+        "e_status": "Status",
+        "s_idle": "Idle",
+        "s_running": "Watering",
+        "s_paused": "Paused",
+        "s_disabled": "Disabled",
+        "e_week_total": "Watered this week",
+        "e_last_run": "Last watering",
+        "e_master": "Automatic irrigation",
+        "e_area_enabled": "Area enabled",
+        "e_pause_days": "Pause",
+        "e_manual_duration": "Manual duration",
+        "e_manual_start": "Manual start",
+    },
+}
+
+ERRORS = ["table_format", "table_empty", "table_duplicate"]
+AREA_ERRORS = ["no_switches", "switch_in_use", "flow_rate_required", "base_value_required", "min_over_max"]
+
+
+def build(lang: str) -> dict:
+    t = T[lang]
+    plant_fields = {
+        "temperature_sensor": t["temp"],
+        "rain_sensor": t["rain"],
+        "weather_entity": t["weather"],
+        "temperature_reference": t["temp_ref"],
+        "table_output": t["output"],
+        "temperature_table": t["table"],
+    }
+    plant_desc = {"weather_entity": t["weather_help"], "temperature_table": TABLE_HELP[lang]}
+    area_fields = {
+        "name": t["area_name"],
+        "switches": t["switches"],
+        "switch_mode": t["switch_mode"],
+        "unit": t["unit"],
+        "flow_rate": t["flow_rate"],
+        "base_value": t["base_value"],
+        "min_duration": t["min_duration"],
+        "max_duration": t["max_duration"],
+    }
+    area_desc = {"flow_rate": t["flow_rate_help"], "base_value": t["base_value_help"]}
+    area_step = {"data": area_fields, "data_description": area_desc}
+
+    return {
+        "config": {
+            "step": {
+                "user": {
+                    "title": t["plant_title"],
+                    "data": {"name": t["name"], **plant_fields},
+                    "data_description": plant_desc,
+                }
+            },
+            "error": {e: t[f"err_{e}"] for e in ERRORS},
+        },
+        "options": {
+            "step": {
+                "init": {
+                    "title": t["options_title"],
+                    "data": plant_fields,
+                    "data_description": plant_desc,
+                }
+            },
+            "error": {e: t[f"err_{e}"] for e in ERRORS},
+        },
+        "config_subentries": {
+            "area": {
+                "entry_type": t["area_title"],
+                "initiate_flow": {"user": t["add_area"]},
+                "step": {
+                    "user": {"title": t["add_area"], **area_step},
+                    "reconfigure": {"title": t["reconf_area"], **area_step},
+                },
+                "error": {e: t[f"err_{e}"] for e in AREA_ERRORS},
+                "abort": {"reconfigure_successful": t["abort_reconf"]},
+            }
+        },
+        "selector": {
+            "temperature_reference": {
+                "options": {k: t[f"ref_{k}"] for k in ["max_yesterday", "mean_3d", "mean_7d"]}
+            },
+            "table_output": {
+                "options": {k: t[f"out_{k}"] for k in ["mm_week", "min_day", "multiplier"]}
+            },
+            "switch_mode": {"options": {k: t[f"mode_{k}"] for k in ["parallel", "serial"]}},
+            "unit": {"options": {k: t[f"unit_{k}"] for k in ["mm", "min"]}},
+        },
+        "entity": {
+            "sensor": {
+                "status": {
+                    "name": t["e_status"],
+                    "state": {s: t[f"s_{s}"] for s in ["idle", "running", "paused", "disabled"]},
+                },
+                "week_total": {"name": t["e_week_total"]},
+                "last_run": {"name": t["e_last_run"]},
+            },
+            "switch": {
+                "master": {"name": t["e_master"]},
+                "area_enabled": {"name": t["e_area_enabled"]},
+            },
+            "number": {
+                "pause_days": {"name": t["e_pause_days"]},
+                "manual_duration": {"name": t["e_manual_duration"]},
+            },
+            "button": {"manual_start": {"name": t["e_manual_start"]}},
+        },
+    }
+
+
+CHECK = "--check" in sys.argv
+stale: list[str] = []
+
+
+def dump(path: Path, data: dict) -> None:
+    text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    if CHECK:
+        if not path.exists() or path.read_text(encoding="utf-8") != text:
+            stale.append(str(path))
+        return
+    path.write_text(text, encoding="utf-8")
+
+
+dump(BASE / "strings.json", build("en"))
+dump(BASE / "translations" / "en.json", build("en"))
+dump(BASE / "translations" / "it.json", build("it"))
+
+if stale:
+    sys.exit("Traduzioni non allineate, rigenera con tools/gen_translations.py: " + ", ".join(stale))
+print("ok")

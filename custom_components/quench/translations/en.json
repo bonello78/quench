@@ -1,0 +1,173 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Irrigation system",
+        "data": {
+          "name": "Name",
+          "temperature_sensor": "Outdoor temperature sensor",
+          "rain_sensor": "Daily rain sensor",
+          "weather_entity": "Weather entity (forecast)",
+          "temperature_reference": "Reference temperature",
+          "table_output": "Table output",
+          "temperature_table": "Temperature table"
+        },
+        "data_description": {
+          "weather_entity": "Optional. Will be used to skip a cycle when rain is forecast.",
+          "temperature_table": "One threshold per line, as temperature: value (e.g. 24: 20). The row with the highest threshold not above the temperature applies; below the first one the value is 0."
+        }
+      }
+    },
+    "error": {
+      "table_format": "Invalid line: use temperature: value, one per line.",
+      "table_empty": "The table is empty.",
+      "table_duplicate": "The same temperature appears twice."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Edit system",
+        "data": {
+          "temperature_sensor": "Outdoor temperature sensor",
+          "rain_sensor": "Daily rain sensor",
+          "weather_entity": "Weather entity (forecast)",
+          "temperature_reference": "Reference temperature",
+          "table_output": "Table output",
+          "temperature_table": "Temperature table"
+        },
+        "data_description": {
+          "weather_entity": "Optional. Will be used to skip a cycle when rain is forecast.",
+          "temperature_table": "One threshold per line, as temperature: value (e.g. 24: 20). The row with the highest threshold not above the temperature applies; below the first one the value is 0."
+        }
+      }
+    },
+    "error": {
+      "table_format": "Invalid line: use temperature: value, one per line.",
+      "table_empty": "The table is empty.",
+      "table_duplicate": "The same temperature appears twice."
+    }
+  },
+  "config_subentries": {
+    "area": {
+      "entry_type": "Area",
+      "initiate_flow": {
+        "user": "Add area"
+      },
+      "step": {
+        "user": {
+          "title": "Add area",
+          "data": {
+            "name": "Area name",
+            "switches": "Irrigation switches",
+            "switch_mode": "Multiple switches: how they open",
+            "unit": "Unit of measurement",
+            "flow_rate": "Flow rate (mm/h)",
+            "base_value": "Weekly base need",
+            "min_duration": "Minimum run duration",
+            "max_duration": "Maximum run duration (safety)"
+          },
+          "data_description": {
+            "flow_rate": "Required if the area works in mm, or if the table gives mm and the area minutes.",
+            "base_value": "Only with a multiplier table, in the area's unit."
+          }
+        },
+        "reconfigure": {
+          "title": "Edit area",
+          "data": {
+            "name": "Area name",
+            "switches": "Irrigation switches",
+            "switch_mode": "Multiple switches: how they open",
+            "unit": "Unit of measurement",
+            "flow_rate": "Flow rate (mm/h)",
+            "base_value": "Weekly base need",
+            "min_duration": "Minimum run duration",
+            "max_duration": "Maximum run duration (safety)"
+          },
+          "data_description": {
+            "flow_rate": "Required if the area works in mm, or if the table gives mm and the area minutes.",
+            "base_value": "Only with a multiplier table, in the area's unit."
+          }
+        }
+      },
+      "error": {
+        "no_switches": "Pick at least one switch.",
+        "switch_in_use": "One of the switches is already used by another area.",
+        "flow_rate_required": "This unit combination needs the flow rate.",
+        "base_value_required": "A multiplier table needs the base need.",
+        "min_over_max": "Minimum duration must be lower than the maximum."
+      },
+      "abort": {
+        "reconfigure_successful": "Area updated."
+      }
+    }
+  },
+  "selector": {
+    "temperature_reference": {
+      "options": {
+        "max_yesterday": "Yesterday's maximum",
+        "mean_3d": "Mean of the last 3 days",
+        "mean_7d": "Mean of the last 7 days"
+      }
+    },
+    "table_output": {
+      "options": {
+        "mm_week": "mm per week",
+        "min_day": "Minutes per day",
+        "multiplier": "Multiplier"
+      }
+    },
+    "switch_mode": {
+      "options": {
+        "parallel": "In parallel",
+        "serial": "In series"
+      }
+    },
+    "unit": {
+      "options": {
+        "mm": "Millimetres",
+        "min": "Minutes"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "idle": "Idle",
+          "running": "Watering",
+          "paused": "Paused",
+          "disabled": "Disabled"
+        }
+      },
+      "week_total": {
+        "name": "Watered this week"
+      },
+      "last_run": {
+        "name": "Last watering"
+      }
+    },
+    "switch": {
+      "master": {
+        "name": "Automatic irrigation"
+      },
+      "area_enabled": {
+        "name": "Area enabled"
+      }
+    },
+    "number": {
+      "pause_days": {
+        "name": "Pause"
+      },
+      "manual_duration": {
+        "name": "Manual duration"
+      }
+    },
+    "button": {
+      "manual_start": {
+        "name": "Manual start"
+      }
+    }
+  }
+}

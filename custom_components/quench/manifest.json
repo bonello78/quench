@@ -1,0 +1,13 @@
+{
+  "domain": "quench",
+  "name": "Quench",
+  "codeowners": ["@bonello78"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/bonello78/quench",
+  "integration_type": "hub",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/bonello78/quench/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

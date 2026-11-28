@@ -1,0 +1,173 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Impianto di irrigazione",
+        "data": {
+          "name": "Nome",
+          "temperature_sensor": "Sensore temperatura esterna",
+          "rain_sensor": "Sensore pioggia giornaliera",
+          "weather_entity": "Entità meteo (previsioni)",
+          "temperature_reference": "Temperatura di riferimento",
+          "table_output": "Output della tabella",
+          "temperature_table": "Tabella delle temperature"
+        },
+        "data_description": {
+          "weather_entity": "Facoltativa. Servirà per saltare il ciclo se è prevista pioggia.",
+          "temperature_table": "Una soglia per riga, nel formato temperatura: valore (es. 24: 20). Vale la riga con la soglia più alta non superiore alla temperatura; sotto la prima il valore è 0."
+        }
+      }
+    },
+    "error": {
+      "table_format": "Riga non valida: usa temperatura: valore, una per riga.",
+      "table_empty": "La tabella è vuota.",
+      "table_duplicate": "La stessa temperatura compare due volte."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Modifica impianto",
+        "data": {
+          "temperature_sensor": "Sensore temperatura esterna",
+          "rain_sensor": "Sensore pioggia giornaliera",
+          "weather_entity": "Entità meteo (previsioni)",
+          "temperature_reference": "Temperatura di riferimento",
+          "table_output": "Output della tabella",
+          "temperature_table": "Tabella delle temperature"
+        },
+        "data_description": {
+          "weather_entity": "Facoltativa. Servirà per saltare il ciclo se è prevista pioggia.",
+          "temperature_table": "Una soglia per riga, nel formato temperatura: valore (es. 24: 20). Vale la riga con la soglia più alta non superiore alla temperatura; sotto la prima il valore è 0."
+        }
+      }
+    },
+    "error": {
+      "table_format": "Riga non valida: usa temperatura: valore, una per riga.",
+      "table_empty": "La tabella è vuota.",
+      "table_duplicate": "La stessa temperatura compare due volte."
+    }
+  },
+  "config_subentries": {
+    "area": {
+      "entry_type": "Area",
+      "initiate_flow": {
+        "user": "Aggiungi area"
+      },
+      "step": {
+        "user": {
+          "title": "Aggiungi area",
+          "data": {
+            "name": "Nome area",
+            "switches": "Switch di irrigazione",
+            "switch_mode": "Più switch: come si aprono",
+            "unit": "Unità di misura",
+            "flow_rate": "Portata (mm/h)",
+            "base_value": "Fabbisogno base settimanale",
+            "min_duration": "Durata minima di un run",
+            "max_duration": "Durata massima di un run (sicurezza)"
+          },
+          "data_description": {
+            "flow_rate": "Obbligatoria se l'area lavora in mm, o se la tabella dà mm e l'area minuti.",
+            "base_value": "Solo con tabella a moltiplicatore, nell'unità dell'area."
+          }
+        },
+        "reconfigure": {
+          "title": "Modifica area",
+          "data": {
+            "name": "Nome area",
+            "switches": "Switch di irrigazione",
+            "switch_mode": "Più switch: come si aprono",
+            "unit": "Unità di misura",
+            "flow_rate": "Portata (mm/h)",
+            "base_value": "Fabbisogno base settimanale",
+            "min_duration": "Durata minima di un run",
+            "max_duration": "Durata massima di un run (sicurezza)"
+          },
+          "data_description": {
+            "flow_rate": "Obbligatoria se l'area lavora in mm, o se la tabella dà mm e l'area minuti.",
+            "base_value": "Solo con tabella a moltiplicatore, nell'unità dell'area."
+          }
+        }
+      },
+      "error": {
+        "no_switches": "Scegli almeno uno switch.",
+        "switch_in_use": "Uno degli switch è già usato in un'altra area.",
+        "flow_rate_required": "Con questa combinazione di unità serve la portata.",
+        "base_value_required": "Con la tabella a moltiplicatore serve il fabbisogno base.",
+        "min_over_max": "La durata minima deve essere inferiore alla massima."
+      },
+      "abort": {
+        "reconfigure_successful": "Area aggiornata."
+      }
+    }
+  },
+  "selector": {
+    "temperature_reference": {
+      "options": {
+        "max_yesterday": "Massima di ieri",
+        "mean_3d": "Media degli ultimi 3 giorni",
+        "mean_7d": "Media degli ultimi 7 giorni"
+      }
+    },
+    "table_output": {
+      "options": {
+        "mm_week": "mm a settimana",
+        "min_day": "Minuti al giorno",
+        "multiplier": "Moltiplicatore"
+      }
+    },
+    "switch_mode": {
+      "options": {
+        "parallel": "In parallelo",
+        "serial": "In serie"
+      }
+    },
+    "unit": {
+      "options": {
+        "mm": "Millimetri",
+        "min": "Minuti"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Stato",
+        "state": {
+          "idle": "In attesa",
+          "running": "In irrigazione",
+          "paused": "In pausa",
+          "disabled": "Disattivato"
+        }
+      },
+      "week_total": {
+        "name": "Irrigato settimana"
+      },
+      "last_run": {
+        "name": "Ultima irrigazione"
+      }
+    },
+    "switch": {
+      "master": {
+        "name": "Irrigazione automatica"
+      },
+      "area_enabled": {
+        "name": "Area abilitata"
+      }
+    },
+    "number": {
+      "pause_days": {
+        "name": "Pausa"
+      },
+      "manual_duration": {
+        "name": "Durata manuale"
+      }
+    },
+    "button": {
+      "manual_start": {
+        "name": "Avvio manuale"
+      }
+    }
+  }
+}

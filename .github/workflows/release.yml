@@ -1,0 +1,30 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Allinea la versione del manifest al tag
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          jq --arg v "$VERSION" '.version = $v' custom_components/quench/manifest.json > m.json
+          mv m.json custom_components/quench/manifest.json
+
+      - name: Crea lo zip
+        run: |
+          cd custom_components/quench
+          zip -r "$GITHUB_WORKSPACE/quench.zip" . -x '__pycache__/*'
+
+      - name: Allega lo zip alla release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" quench.zip --clobber
