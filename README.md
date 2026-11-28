@@ -1,4 +1,7 @@
-# Quench
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.png">
+  <img src="docs/logo.png" alt="Quench" width="360">
+</picture>
 
 Multi-zone irrigation for Home Assistant. Each zone gets watered based on how
 hot it has been, how much it rained and how much you already gave it, with its

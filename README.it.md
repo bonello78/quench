@@ -1,4 +1,7 @@
-# Quench
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.png">
+  <img src="docs/logo.png" alt="Quench" width="360">
+</picture>
 
 Irrigazione multiarea per Home Assistant. Ogni area viene irrigata in base a
 quanto ha fatto caldo, a quanta pioggia è caduta e a quanta acqua ha già
