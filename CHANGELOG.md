@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.1
+
+- Area's own temperature table: values are already the area's weekly need,
+  so areas with different curves can live in the same system
+- Runs per week: each run gives need / runs, never more than what's left
+- Optional "rain in the last 24 hours" sensor that skips the run past the
+  rain threshold
+- Rain forecast now sums the next 24 hourly forecasts, falling back to today's
+  daily forecast
+- Run length rounded to whole minutes
+- HACS installs straight from the repository (no release zip needed)
+
 ## 0.2.0
 
 Quench now runs in shadow mode next to your current irrigation.

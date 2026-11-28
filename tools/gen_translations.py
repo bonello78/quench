@@ -69,12 +69,12 @@ T = {
         "e_pause_days": "Pausa",
         "e_manual_duration": "Durata manuale",
         "e_manual_start": "Avvio manuale",
-        "rain_skip": "Salta se la pioggia prevista oggi supera (mm)",
-        "rain_skip_help": "Serve l'entità meteo. Con 0 il controllo è spento.",
+        "rain_skip": "Soglia pioggia per saltare il run (mm)",
+        "rain_skip_help": "Vale per la pioggia delle ultime 24 ore e per quella prevista nelle prossime 24. Con 0 il controllo è spento.",
         "e_ref_temperature": "Temperatura di riferimento",
         "e_table_value": "Valore tabella",
         "e_rain_week": "Pioggia settimana",
-        "e_rain_forecast": "Pioggia prevista oggi",
+        "e_rain_forecast": "Pioggia prevista 24 ore",
         "e_need": "Fabbisogno settimana",
         "e_residual": "Fabbisogno residuo",
         "e_coverage": "Copertura fabbisogno",
@@ -88,6 +88,13 @@ T = {
         "r_paused": "In pausa",
         "r_area_disabled": "Area disattivata",
         "r_rain_forecast": "Pioggia prevista",
+        "r_rain_recent": "Pioggia nelle ultime 24 ore",
+        "rain24": "Sensore pioggia ultime 24 ore",
+        "rain24_help": "Facoltativo. Se supera la soglia di pioggia, il run salta.",
+        "area_table": "Tabella propria dell'area",
+        "area_table_help": "Facoltativa. Stesso formato della tabella dell'impianto, ma il valore è già il fabbisogno settimanale dell'area (mm o minuti). Se c'è, sostituisce quella dell'impianto.",
+        "runs": "Erogazioni a settimana",
+        "runs_help": "Facoltativo. Ogni run dà fabbisogno / erogazioni, mai più del residuo. Vuoto: un run dà tutto il residuo.",
         "r_covered": "Fabbisogno già coperto",
         "r_below_min": "Sotto la durata minima",
         "r_no_data": "Dati insufficienti",
@@ -147,12 +154,12 @@ T = {
         "e_pause_days": "Pause",
         "e_manual_duration": "Manual duration",
         "e_manual_start": "Manual start",
-        "rain_skip": "Skip if today's forecast rain exceeds (mm)",
-        "rain_skip_help": "Needs the weather entity. 0 turns the check off.",
+        "rain_skip": "Rain threshold to skip the run (mm)",
+        "rain_skip_help": "Applies to rain in the last 24 hours and rain forecast for the next 24. 0 turns the check off.",
         "e_ref_temperature": "Reference temperature",
         "e_table_value": "Table value",
         "e_rain_week": "Rain this week",
-        "e_rain_forecast": "Rain forecast today",
+        "e_rain_forecast": "Rain forecast 24 h",
         "e_need": "Weekly need",
         "e_residual": "Remaining need",
         "e_coverage": "Need covered",
@@ -166,15 +173,22 @@ T = {
         "r_paused": "Paused",
         "r_area_disabled": "Area disabled",
         "r_rain_forecast": "Rain forecast",
+        "r_rain_recent": "Rain in the last 24 hours",
+        "rain24": "Rain in the last 24 hours sensor",
+        "rain24_help": "Optional. If it reaches the rain threshold, the run is skipped.",
+        "area_table": "Area's own table",
+        "area_table_help": "Optional. Same format as the system table, but the value is already the area's weekly need (mm or minutes). When set, it replaces the system table.",
+        "runs": "Runs per week",
+        "runs_help": "Optional. Each run gives need / runs, never more than what's left. Empty: one run gives everything that's left.",
         "r_covered": "Need already covered",
         "r_below_min": "Below minimum duration",
         "r_no_data": "Not enough data",
     },
 }
 
-REASONS = ["run", "disabled", "paused", "area_disabled", "rain_forecast", "covered", "below_min", "no_data"]
+REASONS = ["run", "disabled", "paused", "area_disabled", "rain_recent", "rain_forecast", "covered", "below_min", "no_data"]
 ERRORS = ["table_format", "table_empty", "table_duplicate"]
-AREA_ERRORS = ["no_switches", "switch_in_use", "flow_rate_required", "base_value_required", "min_over_max"]
+AREA_ERRORS = ["table_format", "table_empty", "table_duplicate", "no_switches", "switch_in_use", "flow_rate_required", "base_value_required", "min_over_max"]
 
 
 def build(lang: str) -> dict:
@@ -182,13 +196,14 @@ def build(lang: str) -> dict:
     plant_fields = {
         "temperature_sensor": t["temp"],
         "rain_sensor": t["rain"],
+        "rain_24h_sensor": t["rain24"],
         "weather_entity": t["weather"],
         "rain_skip_threshold": t["rain_skip"],
         "temperature_reference": t["temp_ref"],
         "table_output": t["output"],
         "temperature_table": t["table"],
     }
-    plant_desc = {"weather_entity": t["weather_help"], "rain_skip_threshold": t["rain_skip_help"], "temperature_table": TABLE_HELP[lang]}
+    plant_desc = {"rain_24h_sensor": t["rain24_help"], "weather_entity": t["weather_help"], "rain_skip_threshold": t["rain_skip_help"], "temperature_table": TABLE_HELP[lang]}
     area_fields = {
         "name": t["area_name"],
         "switches": t["switches"],
@@ -196,10 +211,17 @@ def build(lang: str) -> dict:
         "unit": t["unit"],
         "flow_rate": t["flow_rate"],
         "base_value": t["base_value"],
+        "area_table": t["area_table"],
+        "runs_per_week": t["runs"],
         "min_duration": t["min_duration"],
         "max_duration": t["max_duration"],
     }
-    area_desc = {"flow_rate": t["flow_rate_help"], "base_value": t["base_value_help"]}
+    area_desc = {
+        "flow_rate": t["flow_rate_help"],
+        "base_value": t["base_value_help"],
+        "area_table": t["area_table_help"],
+        "runs_per_week": t["runs_help"],
+    }
     area_step = {"data": area_fields, "data_description": area_desc}
 
     return {

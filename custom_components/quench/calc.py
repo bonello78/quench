@@ -15,6 +15,7 @@ from .const import (
     REASON_NO_DATA,
     REASON_PAUSED,
     REASON_RAIN_FORECAST,
+    REASON_RAIN_RECENT,
     REASON_RUN,
     UNIT_MIN,
     UNIT_MM,
@@ -99,6 +100,9 @@ def decide(
     rain_forecast: float | None,
     rain_skip_threshold: float,
     residual: float | None,
+    need: float | None = None,
+    runs_per_week: int | None = None,
+    rain_recent: float | None = None,
     unit: str,
     rate: float | None,
     min_duration: float,
@@ -113,13 +117,21 @@ def decide(
         return Decision(REASON_AREA_DISABLED, 0)
     if residual is None:
         return Decision(REASON_NO_DATA, 0)
-    if rain_skip_threshold > 0 and rain_forecast is not None and rain_forecast >= rain_skip_threshold:
-        return Decision(REASON_RAIN_FORECAST, 0)
+    if rain_skip_threshold > 0:
+        if rain_recent is not None and rain_recent >= rain_skip_threshold:
+            return Decision(REASON_RAIN_RECENT, 0)
+        if rain_forecast is not None and rain_forecast >= rain_skip_threshold:
+            return Decision(REASON_RAIN_FORECAST, 0)
     if residual <= 0:
         return Decision(REASON_COVERED, 0)
-    minutes = to_minutes(residual, unit, rate)
+    # Con le erogazioni a settimana ogni run dà la sua quota, mai più del residuo.
+    dose = residual
+    if runs_per_week and need is not None:
+        dose = min(need / runs_per_week, residual)
+    minutes = to_minutes(dose, unit, rate)
     if minutes is None:
         return Decision(REASON_NO_DATA, 0)
+    minutes = round(min(minutes, max_duration))
     if minutes < min_duration:
         return Decision(REASON_BELOW_MIN, 0)
-    return Decision(REASON_RUN, round(min(minutes, max_duration), 1))
+    return Decision(REASON_RUN, minutes)

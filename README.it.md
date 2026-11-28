@@ -40,7 +40,8 @@ Poi, dalla pagina dell'integrazione, **Aggiungi area** per ogni zona.
 | Sensore temperatura esterna | `device_class: temperature` |
 | Sensore pioggia giornaliera | `device_class: precipitation` |
 | Entità meteo | facoltativa, per le previsioni |
-| Salta con pioggia prevista | mm previsti oggi oltre i quali il run salta, 0 spegne il controllo |
+| Pioggia ultime 24 ore | sensore facoltativo, oltre la soglia il run salta |
+| Soglia pioggia | mm (ultime 24 ore o previsti nelle prossime 24) oltre i quali il run salta, 0 spegne il controllo |
 | Temperatura di riferimento | massima di ieri, media 3 giorni, media 7 giorni |
 | Output della tabella | mm a settimana, minuti al giorno, moltiplicatore |
 | Tabella delle temperature | una soglia per riga, es. `24: 20` |
@@ -51,6 +52,8 @@ supera la temperatura. Sotto la prima soglia il valore è 0.
 ### Area
 
 - uno o più switch, aperti **in serie** o **in parallelo**
+- tabella delle temperature propria (facoltativa), che dà direttamente il fabbisogno settimanale dell'area
+- erogazioni a settimana (facoltative): ogni run dà fabbisogno / erogazioni, mai più del residuo
 - unità: **mm** o **minuti**
 - portata in mm/h
 - fabbisogno base settimanale (solo con la tabella a moltiplicatore)

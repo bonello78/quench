@@ -136,3 +136,69 @@ async def test_pause_days(hass: HomeAssistant):
     assert float(hass.states.get(pause).state) == 3
     assert _val(hass, entry, "status") == "paused"
     assert _val(hass, entry, "decision") == "paused"
+
+
+AREA_PRATO = {
+    "name": "Prato NR",
+    "switches": ["switch.prato_nr"],
+    "switch_mode": "serial",
+    "unit": "mm",
+    "flow_rate": 10.0,
+    "area_table": "-30: 15\n18: 20\n22: 30\n28: 40",
+    "runs_per_week": 4,
+    "min_duration": 5,
+    "max_duration": 90,
+}
+AREA_AIUOLA = {
+    "name": "Aiuola NR",
+    "switches": ["switch.aiuola_nr"],
+    "switch_mode": "serial",
+    "unit": "min",
+    "area_table": "-30: 15\n18: 30\n22: 45\n28: 45",
+    "runs_per_week": 3,
+    "min_duration": 2,
+    "max_duration": 90,
+}
+
+
+async def _add(hass, entry, data):
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, "area"), context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], data)
+    assert result["type"] == "create_entry", result.get("errors")
+    await hass.async_block_till_done()
+
+
+def _area_val(hass, entry, area_title, key):
+    reg = er.async_get(hass)
+    sub_id = next(s for s, sub in entry.subentries.items() if sub.title == area_title)
+    for e in reg.entities.values():
+        if e.config_subentry_id == sub_id and e.translation_key == key:
+            return hass.states.get(e.entity_id).state
+    raise KeyError(key)
+
+
+async def test_node_red_parity(hass: HomeAssistant):
+    """Stessi numeri del flusso Node-RED a 25 °C."""
+    entry = await _setup(hass)
+    await _add(hass, entry, AREA_PRATO)
+    await _add(hass, entry, AREA_AIUOLA)
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    # Prato: 30 mm/sett, 4 erogazioni -> 7,5 mm -> 45 min a 10 mm/h
+    assert float(_area_val(hass, entry, "Prato NR", "need")) == 30
+    assert float(_area_val(hass, entry, "Prato NR", "next_run")) == 45
+    # Aiuola: 45 min/sett, 3 erogazioni -> 15 min
+    assert float(_area_val(hass, entry, "Aiuola NR", "need")) == 45
+    assert float(_area_val(hass, entry, "Aiuola NR", "next_run")) == 15
+
+
+async def test_recent_rain_skip(hass: HomeAssistant):
+    entry = await _setup(hass)
+    hass.states.async_set("sensor.rain_24h", "6")
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "rain_24h_sensor": "sensor.rain_24h"}
+    )
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert _val(hass, entry, "decision") == "rain_recent"

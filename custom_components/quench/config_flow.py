@@ -19,12 +19,15 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from .const import (
+    CONF_AREA_TABLE,
     CONF_BASE_VALUE,
     CONF_FLOW_RATE,
     CONF_MAX_DURATION,
     CONF_MIN_DURATION,
+    CONF_RAIN_24H_SENSOR,
     CONF_RAIN_SENSOR,
     CONF_RAIN_SKIP,
+    CONF_RUNS_PER_WEEK,
     CONF_SWITCH_MODE,
     CONF_SWITCHES,
     CONF_TABLE_OUTPUT,
@@ -68,6 +71,9 @@ def _plant_schema(include_name: bool) -> vol.Schema:
                 selector.EntitySelectorConfig(domain="sensor", device_class="temperature")
             ),
             vol.Required(CONF_RAIN_SENSOR): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="sensor", device_class="precipitation")
+            ),
+            vol.Optional(CONF_RAIN_24H_SENSOR): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain="sensor", device_class="precipitation")
             ),
             vol.Optional(CONF_WEATHER): selector.EntitySelector(
@@ -150,6 +156,14 @@ def _area_schema() -> vol.Schema:
                     min=0, max=1000, step=0.5, mode=selector.NumberSelectorMode.BOX,
                 )
             ),
+            vol.Optional(CONF_AREA_TABLE): selector.TextSelector(
+                selector.TextSelectorConfig(multiline=True)
+            ),
+            vol.Optional(CONF_RUNS_PER_WEEK): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=1, max=28, step=1, mode=selector.NumberSelectorMode.BOX,
+                )
+            ),
             vol.Required(CONF_MIN_DURATION, default=DEFAULT_MIN_DURATION): minutes,
             vol.Required(CONF_MAX_DURATION, default=DEFAULT_MAX_DURATION): minutes,
         }
@@ -172,11 +186,21 @@ def _validate_area(
 
     # Serve la portata quando l'area lavora in mm (per sapere quanti minuti
     # tenere aperto) o quando tabella e area parlano unità diverse.
-    needs_rate = unit == UNIT_MM or (output == OUTPUT_MM_WEEK and unit == UNIT_MIN)
+    own_table = bool((user_input.get(CONF_AREA_TABLE) or "").strip())
+    if own_table:
+        try:
+            user_input[CONF_AREA_TABLE] = format_table(parse_table(user_input[CONF_AREA_TABLE]))
+        except TableError as err:
+            errors[CONF_AREA_TABLE] = str(err)
+
+    # Con una tabella propria il fabbisogno è già nell'unità dell'area.
+    needs_rate = unit == UNIT_MM or (
+        not own_table and output == OUTPUT_MM_WEEK and unit == UNIT_MIN
+    )
     if needs_rate and not rate:
         errors[CONF_FLOW_RATE] = "flow_rate_required"
 
-    if output == OUTPUT_MULTIPLIER and not user_input.get(CONF_BASE_VALUE):
+    if not own_table and output == OUTPUT_MULTIPLIER and not user_input.get(CONF_BASE_VALUE):
         errors[CONF_BASE_VALUE] = "base_value_required"
 
     if user_input[CONF_MIN_DURATION] >= user_input[CONF_MAX_DURATION]:

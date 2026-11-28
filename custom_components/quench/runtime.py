@@ -25,12 +25,15 @@ from homeassistant.util import dt as dt_util
 
 from . import calc
 from .const import (
+    CONF_AREA_TABLE,
     CONF_BASE_VALUE,
     CONF_FLOW_RATE,
     CONF_MAX_DURATION,
     CONF_MIN_DURATION,
+    CONF_RAIN_24H_SENSOR,
     CONF_RAIN_SENSOR,
     CONF_RAIN_SKIP,
+    CONF_RUNS_PER_WEEK,
     CONF_SWITCHES,
     CONF_TABLE_OUTPUT,
     CONF_TEMP_REFERENCE,
@@ -73,6 +76,15 @@ def _float(value: Any) -> float | None:
     except (TypeError, ValueError):
         return None
     return number
+
+
+def _rows(text: str | None) -> list[tuple[float, float]]:
+    if not text or not text.strip():
+        return []
+    try:
+        return parse_table(text)
+    except ValueError:
+        return []
 
 
 # ------------------------------------------------------------------ stato
@@ -131,6 +143,7 @@ class PlantLive:
     ref_temperature: float | None = None
     table_value: float | None = None
     rain_forecast: float | None = None
+    rain_recent: float | None = None
 
 
 # ------------------------------------------------------------------ runtime
@@ -220,6 +233,8 @@ class QuenchRuntime:
             unsub(async_track_state_change_event(self.hass, [rain], self._on_rain))
         if temp := self.plant_config.get(CONF_TEMP_SENSOR):
             unsub(async_track_state_change_event(self.hass, [temp], self._on_input))
+        if rain24 := self.plant_config.get(CONF_RAIN_24H_SENSOR):
+            unsub(async_track_state_change_event(self.hass, [rain24], self._on_any))
         unsub(async_track_time_interval(
             self.hass, self._on_tick, timedelta(minutes=EVAL_INTERVAL_MIN)
         ))
@@ -373,6 +388,10 @@ class QuenchRuntime:
         if self.live.ref_temperature is None:
             self.async_changed()
 
+    @callback
+    def _on_any(self, _event: Event[EventStateChangedData]) -> None:
+        self.async_changed()
+
     async def _on_tick(self, _now: datetime) -> None:
         self._roll_week()
         self.async_changed()
@@ -413,23 +432,36 @@ class QuenchRuntime:
         return None
 
     async def _async_rain_forecast(self) -> float | None:
+        """Pioggia prevista: somma delle prossime 24 ore, o il giorno corrente."""
         weather = self.plant_config.get(CONF_WEATHER)
         if not weather:
             return None
-        try:
-            response = await self.hass.services.async_call(
-                "weather", "get_forecasts",
-                {"entity_id": weather, "type": "daily"},
-                blocking=True, return_response=True,
-            )
-        except Exception as err:
-            _LOGGER.debug("Previsioni non disponibili da %s: %s", weather, err)
-            return None
-        today = dt_util.now().date()
-        for item in (response or {}).get(weather, {}).get("forecast", []):
-            when = dt_util.parse_datetime(item.get("datetime", ""))
-            if when and dt_util.as_local(when).date() >= today:
-                return _float(item.get("precipitation")) or 0.0
+        now = dt_util.now()
+        for kind in ("hourly", "daily"):
+            try:
+                response = await self.hass.services.async_call(
+                    "weather", "get_forecasts",
+                    {"entity_id": weather, "type": kind},
+                    blocking=True, return_response=True,
+                )
+            except Exception as err:
+                _LOGGER.debug("Previsioni %s non disponibili da %s: %s", kind, weather, err)
+                continue
+            items = (response or {}).get(weather, {}).get("forecast", [])
+            if not items:
+                continue
+            if kind == "hourly":
+                horizon = now + timedelta(hours=24)
+                total = 0.0
+                for item in items:
+                    when = dt_util.parse_datetime(item.get("datetime", ""))
+                    if when and when < horizon:
+                        total += _float(item.get("precipitation")) or 0.0
+                return round(total, 1)
+            for item in items:
+                when = dt_util.parse_datetime(item.get("datetime", ""))
+                if when and dt_util.as_local(when).date() >= now.date():
+                    return _float(item.get("precipitation")) or 0.0
         return None
 
     # ------------------------------------------------------------ valutazione
@@ -443,15 +475,15 @@ class QuenchRuntime:
     @callback
     def _evaluate(self) -> None:
         cfg = self.plant_config
-        try:
-            rows = parse_table(cfg.get(CONF_TEMP_TABLE, ""))
-        except ValueError:
-            rows = []
+        rows = _rows(cfg.get(CONF_TEMP_TABLE))
         temperature = self._current_temperature()
         self.live.table_value = (
             lookup(rows, temperature) if rows and temperature is not None else None
         )
         paused = self.pause_days_left > 0
+        rain24 = self.hass.states.get(cfg.get(CONF_RAIN_24H_SENSOR) or "")
+        rain_recent = _float(rain24.state) if rain24 else None
+        self.live.rain_recent = rain_recent
 
         for sub_id, sub in self.areas.items():
             data = sub.data
@@ -460,14 +492,17 @@ class QuenchRuntime:
             area = self.area_state(sub_id)
             live = self.live_for(sub_id)
 
-            need = (
-                calc.weekly_need(
+            area_rows = _rows(data.get(CONF_AREA_TABLE))
+            if area_rows:
+                # Tabella propria: il valore è già il fabbisogno settimanale dell'area.
+                need = lookup(area_rows, temperature) if temperature is not None else None
+            elif self.live.table_value is not None:
+                need = calc.weekly_need(
                     cfg.get(CONF_TABLE_OUTPUT), self.live.table_value, unit, rate,
                     data.get(CONF_BASE_VALUE),
                 )
-                if self.live.table_value is not None
-                else None
-            )
+            else:
+                need = None
             rain = calc.rain_in_unit(self.rain_week, unit, rate)
             bal = calc.balance(need, area.week_total, rain)
             live.need, live.rain = bal.need, bal.rain
@@ -480,6 +515,9 @@ class QuenchRuntime:
                 rain_forecast=self.live.rain_forecast,
                 rain_skip_threshold=cfg.get(CONF_RAIN_SKIP, DEFAULT_RAIN_SKIP),
                 residual=bal.residual,
+                need=bal.need,
+                runs_per_week=int(data[CONF_RUNS_PER_WEEK]) if data.get(CONF_RUNS_PER_WEEK) else None,
+                rain_recent=rain_recent,
                 unit=unit,
                 rate=rate,
                 min_duration=data.get(CONF_MIN_DURATION, DEFAULT_MIN_DURATION),

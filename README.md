@@ -40,7 +40,8 @@ Copy `custom_components/quench` into `/config/custom_components/` and restart.
 | Outdoor temperature sensor | `device_class: temperature` |
 | Daily rain sensor | `device_class: precipitation` |
 | Weather entity | optional, for the forecast |
-| Skip on forecast rain | mm expected today that skip the run, 0 turns it off |
+| Rain in the last 24 hours | optional sensor, skips the run past the threshold |
+| Skip on rain | mm (last 24 h or forecast for the next 24 h) that skip the run, 0 turns it off |
 | Reference temperature | yesterday's max, 3-day mean, 7-day mean |
 | Table output | mm per week, minutes per day, multiplier |
 | Temperature table | one threshold per line, e.g. `24: 20` |
@@ -58,6 +59,8 @@ exceed the temperature wins. Below the first threshold the value is 0.
 ### Area
 
 - one or more switches, opened **in series** or **in parallel**
+- optional own temperature table, giving the area's weekly need directly
+- optional runs per week: each run gives need / runs, capped at what's left
 - unit: **mm** or **minutes**
 - flow rate in mm/h
 - weekly base need (multiplier table only)
