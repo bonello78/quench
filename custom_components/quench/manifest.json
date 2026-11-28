@@ -1,13 +1,22 @@
 {
   "domain": "quench",
   "name": "Quench",
-  "codeowners": ["@bonello78"],
+  "after_dependencies": [
+    "frontend",
+    "recorder",
+    "weather"
+  ],
+  "codeowners": [
+    "@bonello78"
+  ],
   "config_flow": true,
-  "dependencies": [],
+  "dependencies": [
+    "http"
+  ],
   "documentation": "https://github.com/bonello78/quench",
   "integration_type": "hub",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/bonello78/quench/issues",
   "requirements": [],
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

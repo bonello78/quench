@@ -8,12 +8,14 @@
           "temperature_sensor": "Outdoor temperature sensor",
           "rain_sensor": "Daily rain sensor",
           "weather_entity": "Weather entity (forecast)",
+          "rain_skip_threshold": "Skip if today's forecast rain exceeds (mm)",
           "temperature_reference": "Reference temperature",
           "table_output": "Table output",
           "temperature_table": "Temperature table"
         },
         "data_description": {
-          "weather_entity": "Optional. Will be used to skip a cycle when rain is forecast.",
+          "weather_entity": "Optional. Used to skip a run when rain is forecast.",
+          "rain_skip_threshold": "Needs the weather entity. 0 turns the check off.",
           "temperature_table": "One threshold per line, as temperature: value (e.g. 24: 20). The row with the highest threshold not above the temperature applies; below the first one the value is 0."
         }
       }
@@ -32,12 +34,14 @@
           "temperature_sensor": "Outdoor temperature sensor",
           "rain_sensor": "Daily rain sensor",
           "weather_entity": "Weather entity (forecast)",
+          "rain_skip_threshold": "Skip if today's forecast rain exceeds (mm)",
           "temperature_reference": "Reference temperature",
           "table_output": "Table output",
           "temperature_table": "Temperature table"
         },
         "data_description": {
-          "weather_entity": "Optional. Will be used to skip a cycle when rain is forecast.",
+          "weather_entity": "Optional. Used to skip a run when rain is forecast.",
+          "rain_skip_threshold": "Needs the weather entity. 0 turns the check off.",
           "temperature_table": "One threshold per line, as temperature: value (e.g. 24: 20). The row with the highest threshold not above the temperature applies; below the first one the value is 0."
         }
       }
@@ -146,6 +150,62 @@
       },
       "last_run": {
         "name": "Last watering"
+      },
+      "ref_temperature": {
+        "name": "Reference temperature"
+      },
+      "table_value": {
+        "name": "Table value"
+      },
+      "rain_week": {
+        "name": "Rain this week"
+      },
+      "rain_forecast": {
+        "name": "Rain forecast today"
+      },
+      "need": {
+        "name": "Weekly need"
+      },
+      "residual": {
+        "name": "Remaining need"
+      },
+      "coverage": {
+        "name": "Need covered"
+      },
+      "next_run": {
+        "name": "Quench run"
+      },
+      "last_run_minutes": {
+        "name": "Last run duration"
+      },
+      "compare_minutes": {
+        "name": "Quench at last run"
+      },
+      "decision": {
+        "name": "Decision",
+        "state": {
+          "run": "Would water",
+          "disabled": "Automatic irrigation off",
+          "paused": "Paused",
+          "area_disabled": "Area disabled",
+          "rain_forecast": "Rain forecast",
+          "covered": "Need already covered",
+          "below_min": "Below minimum duration",
+          "no_data": "Not enough data"
+        }
+      },
+      "compare_reason": {
+        "name": "Decision at last run",
+        "state": {
+          "run": "Would water",
+          "disabled": "Automatic irrigation off",
+          "paused": "Paused",
+          "area_disabled": "Area disabled",
+          "rain_forecast": "Rain forecast",
+          "covered": "Need already covered",
+          "below_min": "Below minimum duration",
+          "no_data": "Not enough data"
+        }
       }
     },
     "switch": {

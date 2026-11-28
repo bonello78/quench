@@ -75,10 +75,10 @@ async def test_full_flow(hass: HomeAssistant):
 
     reg = er.async_get(hass)
     ents = [e for e in reg.entities.values() if e.config_entry_id == entry.entry_id]
-    # impianto: stato, master, pausa  + area: 2 sensori, switch, number, button
-    assert len(ents) == 8
+    # impianto: 5 sensori, master, pausa; area: 10 sensori, switch, number, button
+    assert len(ents) == 7 + 13
     area_ents = [e for e in ents if e.config_subentry_id]
-    assert len(area_ents) == 5
+    assert len(area_ents) == 13
 
     # Stesso switch in una seconda area: errore.
     result = await _add_area(hass, entry, {**PRATO, "name": "Doppione"})
@@ -107,7 +107,7 @@ async def test_full_flow(hass: HomeAssistant):
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     ents = [e for e in reg.entities.values() if e.config_entry_id == entry.entry_id]
-    assert len(ents) == 13
+    assert len(ents) == 7 + 13 * 2
 
 
 async def test_dry_run_never_switches(hass: HomeAssistant):

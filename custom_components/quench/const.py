@@ -4,6 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "quench"
 PLATFORMS = ["sensor", "switch", "number", "button"]
+VERSION = "0.2.0"
 
 SUBENTRY_AREA = "area"
 
@@ -46,6 +47,36 @@ DEFAULT_NAME = "Irrigazione"
 DEFAULT_MAX_DURATION = 60
 DEFAULT_MIN_DURATION = 2
 DEFAULT_MANUAL_DURATION = 10
+
+CONF_RAIN_SKIP = "rain_skip_threshold"  # mm previsti per saltare
+DEFAULT_RAIN_SKIP = 3.0
+
+# --- Motivi della decisione ---
+REASON_RUN = "run"
+REASON_DISABLED = "disabled"
+REASON_PAUSED = "paused"
+REASON_AREA_DISABLED = "area_disabled"
+REASON_RAIN_FORECAST = "rain_forecast"
+REASON_COVERED = "covered"
+REASON_BELOW_MIN = "below_min"
+REASON_NO_DATA = "no_data"
+REASONS = [
+    REASON_RUN,
+    REASON_DISABLED,
+    REASON_PAUSED,
+    REASON_AREA_DISABLED,
+    REASON_RAIN_FORECAST,
+    REASON_COVERED,
+    REASON_BELOW_MIN,
+    REASON_NO_DATA,
+]
+
+# --- Intervalli ---
+EVAL_INTERVAL_MIN = 15
+TEMP_REFRESH_MIN = 60
+
+# --- Frontend ---
+STRATEGY_URL = "/quench_static/quench-strategy.js"
 
 # --- Persistenza ---
 STORAGE_VERSION = 1

@@ -35,10 +35,10 @@ class PauseDaysNumber(PlantEntity, NumberEntity):
 
     @property
     def native_value(self) -> float:
-        return self.runtime.state.pause_days
+        return self.runtime.pause_days_left
 
     async def async_set_native_value(self, value: float) -> None:
-        self.runtime.state.pause_days = int(value)
+        self.runtime.set_pause_days(int(value))
         self.runtime.async_changed()
 
 

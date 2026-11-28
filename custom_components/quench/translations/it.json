@@ -8,12 +8,14 @@
           "temperature_sensor": "Sensore temperatura esterna",
           "rain_sensor": "Sensore pioggia giornaliera",
           "weather_entity": "Entità meteo (previsioni)",
+          "rain_skip_threshold": "Salta se la pioggia prevista oggi supera (mm)",
           "temperature_reference": "Temperatura di riferimento",
           "table_output": "Output della tabella",
           "temperature_table": "Tabella delle temperature"
         },
         "data_description": {
-          "weather_entity": "Facoltativa. Servirà per saltare il ciclo se è prevista pioggia.",
+          "weather_entity": "Facoltativa. Serve per saltare il run quando è prevista pioggia.",
+          "rain_skip_threshold": "Serve l'entità meteo. Con 0 il controllo è spento.",
           "temperature_table": "Una soglia per riga, nel formato temperatura: valore (es. 24: 20). Vale la riga con la soglia più alta non superiore alla temperatura; sotto la prima il valore è 0."
         }
       }
@@ -32,12 +34,14 @@
           "temperature_sensor": "Sensore temperatura esterna",
           "rain_sensor": "Sensore pioggia giornaliera",
           "weather_entity": "Entità meteo (previsioni)",
+          "rain_skip_threshold": "Salta se la pioggia prevista oggi supera (mm)",
           "temperature_reference": "Temperatura di riferimento",
           "table_output": "Output della tabella",
           "temperature_table": "Tabella delle temperature"
         },
         "data_description": {
-          "weather_entity": "Facoltativa. Servirà per saltare il ciclo se è prevista pioggia.",
+          "weather_entity": "Facoltativa. Serve per saltare il run quando è prevista pioggia.",
+          "rain_skip_threshold": "Serve l'entità meteo. Con 0 il controllo è spento.",
           "temperature_table": "Una soglia per riga, nel formato temperatura: valore (es. 24: 20). Vale la riga con la soglia più alta non superiore alla temperatura; sotto la prima il valore è 0."
         }
       }
@@ -146,6 +150,62 @@
       },
       "last_run": {
         "name": "Ultima irrigazione"
+      },
+      "ref_temperature": {
+        "name": "Temperatura di riferimento"
+      },
+      "table_value": {
+        "name": "Valore tabella"
+      },
+      "rain_week": {
+        "name": "Pioggia settimana"
+      },
+      "rain_forecast": {
+        "name": "Pioggia prevista oggi"
+      },
+      "need": {
+        "name": "Fabbisogno settimana"
+      },
+      "residual": {
+        "name": "Fabbisogno residuo"
+      },
+      "coverage": {
+        "name": "Copertura fabbisogno"
+      },
+      "next_run": {
+        "name": "Run Quench"
+      },
+      "last_run_minutes": {
+        "name": "Durata ultimo run"
+      },
+      "compare_minutes": {
+        "name": "Quench all'ultimo run"
+      },
+      "decision": {
+        "name": "Decisione",
+        "state": {
+          "run": "Irrigherebbe",
+          "disabled": "Irrigazione automatica spenta",
+          "paused": "In pausa",
+          "area_disabled": "Area disattivata",
+          "rain_forecast": "Pioggia prevista",
+          "covered": "Fabbisogno già coperto",
+          "below_min": "Sotto la durata minima",
+          "no_data": "Dati insufficienti"
+        }
+      },
+      "compare_reason": {
+        "name": "Decisione all'ultimo run",
+        "state": {
+          "run": "Irrigherebbe",
+          "disabled": "Irrigazione automatica spenta",
+          "paused": "In pausa",
+          "area_disabled": "Area disattivata",
+          "rain_forecast": "Pioggia prevista",
+          "covered": "Fabbisogno già coperto",
+          "below_min": "Sotto la durata minima",
+          "no_data": "Dati insufficienti"
+        }
       }
     },
     "switch": {

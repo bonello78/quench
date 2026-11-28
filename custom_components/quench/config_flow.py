@@ -24,6 +24,7 @@ from .const import (
     CONF_MAX_DURATION,
     CONF_MIN_DURATION,
     CONF_RAIN_SENSOR,
+    CONF_RAIN_SKIP,
     CONF_SWITCH_MODE,
     CONF_SWITCHES,
     CONF_TABLE_OUTPUT,
@@ -35,6 +36,7 @@ from .const import (
     DEFAULT_MAX_DURATION,
     DEFAULT_MIN_DURATION,
     DEFAULT_NAME,
+    DEFAULT_RAIN_SKIP,
     DOMAIN,
     MODE_SERIAL,
     OUTPUT_MM_WEEK,
@@ -70,6 +72,12 @@ def _plant_schema(include_name: bool) -> vol.Schema:
             ),
             vol.Optional(CONF_WEATHER): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain="weather")
+            ),
+            vol.Required(CONF_RAIN_SKIP, default=DEFAULT_RAIN_SKIP): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=0, max=100, step=0.5, unit_of_measurement="mm",
+                    mode=selector.NumberSelectorMode.BOX,
+                )
             ),
             vol.Required(CONF_TEMP_REFERENCE, default=TEMP_REF_MEAN_3D): selector.SelectSelector(
                 selector.SelectSelectorConfig(

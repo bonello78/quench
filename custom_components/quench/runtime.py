@@ -1,84 +1,159 @@
-"""Stato runtime e persistenza dell'impianto.
+"""Motore di Quench: stato, osservazione e calcoli.
 
-Fase 1: solo stato e persistenza. Nessuno switch viene mai acceso.
+Modalità ombra: Quench non accende né spegne mai uno switch. Osserva gli switch
+delle aree (comandati da altri, es. Node-RED), conta l'acqua data, tiene il
+bilancio settimanale e calcola cosa farebbe lui al posto loro.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
 import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import (
+    async_track_state_change_event,
+    async_track_time_interval,
+)
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
+from . import calc
 from .const import (
+    CONF_BASE_VALUE,
+    CONF_FLOW_RATE,
+    CONF_MAX_DURATION,
+    CONF_MIN_DURATION,
+    CONF_RAIN_SENSOR,
+    CONF_RAIN_SKIP,
+    CONF_SWITCHES,
+    CONF_TABLE_OUTPUT,
+    CONF_TEMP_REFERENCE,
+    CONF_TEMP_SENSOR,
+    CONF_TEMP_TABLE,
+    CONF_UNIT,
+    CONF_WEATHER,
     DEFAULT_MANUAL_DURATION,
+    DEFAULT_MAX_DURATION,
+    DEFAULT_MIN_DURATION,
+    DEFAULT_RAIN_SKIP,
     DOMAIN,
+    EVAL_INTERVAL_MIN,
     SIGNAL_UPDATE,
     STATE_DISABLED,
     STATE_IDLE,
     STATE_PAUSED,
+    STATE_RUNNING,
     STORAGE_VERSION,
     SUBENTRY_AREA,
+    TEMP_REF_MAX_YESTERDAY,
+    TEMP_REF_MEAN_7D,
+    TEMP_REFRESH_MIN,
+    UNIT_MM,
 )
-from .table import parse_table
+from .table import lookup, parse_table
 
 _LOGGER = logging.getLogger(__name__)
 SAVE_DELAY = 5
 
 
+def _week_id(day: date) -> str:
+    year, week, _ = day.isocalendar()
+    return f"{year}-W{week:02d}"
+
+
+def _float(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number
+
+
+# ------------------------------------------------------------------ stato
+
+
 @dataclass
 class AreaState:
-    """Stato persistito di un'area."""
+    """Persistito."""
 
     enabled: bool = True
     manual_duration: float = DEFAULT_MANUAL_DURATION
     week_total: float = 0.0
-    last_run: str | None = None  # ISO 8601
+    last_run: str | None = None
+    last_run_minutes: float | None = None
+    last_run_amount: float | None = None
+    # Cosa avrebbe fatto Quench quando è partito l'ultimo run reale.
+    compare_minutes: float | None = None
+    compare_reason: str | None = None
 
     @classmethod
     def from_dict(cls, raw: dict[str, Any]) -> AreaState:
-        return cls(
-            enabled=raw.get("enabled", True),
-            manual_duration=raw.get("manual_duration", DEFAULT_MANUAL_DURATION),
-            week_total=raw.get("week_total", 0.0),
-            last_run=raw.get("last_run"),
-        )
+        known = cls.__dataclass_fields__
+        return cls(**{k: v for k, v in raw.items() if k in known})
+
+
+@dataclass
+class AreaLive:
+    """Calcolato, non persistito."""
+
+    need: float | None = None
+    rain: float = 0.0
+    residual: float | None = None
+    coverage: float | None = None
+    reason: str | None = None
+    minutes: float = 0.0
+    running: bool = False
+    # inizio apertura per switch, e minuti per switch nella sessione corrente
+    starts: dict[str, datetime] = field(default_factory=dict)
+    session: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass
 class PlantState:
-    """Stato persistito dell'impianto."""
+    """Persistito."""
 
     master: bool = True
-    pause_days: int = 0
+    pause_until: str | None = None  # data ISO, esclusa
+    week_id: str | None = None
+    rain_closed: float = 0.0  # pioggia dei giorni chiusi della settimana
+    rain_last: float = 0.0  # ultima lettura del sensore giornaliero
     areas: dict[str, AreaState] = field(default_factory=dict)
 
 
-class QuenchRuntime:
-    """Contenitore dello stato, condiviso dalle entità."""
+@dataclass
+class PlantLive:
+    ref_temperature: float | None = None
+    table_value: float | None = None
+    rain_forecast: float | None = None
 
+
+# ------------------------------------------------------------------ runtime
+
+
+class QuenchRuntime:
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
         self.entry = entry
         self.state = PlantState()
+        self.live = PlantLive()
+        self.area_live: dict[str, AreaLive] = {}
         self._store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}"
         )
         self.signal = SIGNAL_UPDATE.format(entry_id=entry.entry_id)
+        self._switch_area: dict[str, str] = {}
 
     # ------------------------------------------------------------ config
 
     @property
     def plant_config(self) -> dict[str, Any]:
         return {**self.entry.data, **self.entry.options}
-
-    @property
-    def table(self) -> list[tuple[float, float]]:
-        return parse_table(self.plant_config.get("temperature_table", ""))
 
     @property
     def areas(self) -> dict[str, ConfigSubentry]:
@@ -91,54 +166,95 @@ class QuenchRuntime:
     def area_state(self, subentry_id: str) -> AreaState:
         return self.state.areas.setdefault(subentry_id, AreaState())
 
+    def live_for(self, subentry_id: str) -> AreaLive:
+        return self.area_live.setdefault(subentry_id, AreaLive())
+
+    @property
+    def rain_week(self) -> float:
+        return max(0.0, self.state.rain_closed + self.state.rain_last)
+
+    @property
+    def pause_days_left(self) -> int:
+        if not self.state.pause_until:
+            return 0
+        left = (date.fromisoformat(self.state.pause_until) - dt_util.now().date()).days
+        return max(0, left)
+
+    def set_pause_days(self, days: int) -> None:
+        self.state.pause_until = (
+            (dt_util.now().date() + timedelta(days=days)).isoformat() if days > 0 else None
+        )
+
     @property
     def status(self) -> str:
         if not self.state.master:
             return STATE_DISABLED
-        if self.state.pause_days > 0:
+        if self.pause_days_left > 0:
             return STATE_PAUSED
+        if any(live.running for live in self.area_live.values()):
+            return STATE_RUNNING
         return STATE_IDLE
 
-    # ------------------------------------------------------------ persistenza
+    # ------------------------------------------------------------ ciclo di vita
 
-    async def async_load(self) -> None:
+    async def async_start(self) -> None:
+        await self._async_load()
+        self._roll_week()
+        self._read_rain(self.hass.states.get(self.plant_config.get(CONF_RAIN_SENSOR, "")))
+
+        for sub_id, sub in self.areas.items():
+            for switch in sub.data.get(CONF_SWITCHES, []):
+                self._switch_area[switch] = sub_id
+                current = self.hass.states.get(switch)
+                if current and current.state == STATE_ON:
+                    live = self.live_for(sub_id)
+                    live.starts[switch] = current.last_changed
+                    live.running = True
+
+        unsub = self.entry.async_on_unload
+        if self._switch_area:
+            unsub(async_track_state_change_event(
+                self.hass, list(self._switch_area), self._on_switch
+            ))
+        if rain := self.plant_config.get(CONF_RAIN_SENSOR):
+            unsub(async_track_state_change_event(self.hass, [rain], self._on_rain))
+        if temp := self.plant_config.get(CONF_TEMP_SENSOR):
+            unsub(async_track_state_change_event(self.hass, [temp], self._on_input))
+        unsub(async_track_time_interval(
+            self.hass, self._on_tick, timedelta(minutes=EVAL_INTERVAL_MIN)
+        ))
+        unsub(async_track_time_interval(
+            self.hass, self._on_refresh, timedelta(minutes=TEMP_REFRESH_MIN)
+        ))
+
+        await self.async_refresh_inputs()
+
+    async def _async_load(self) -> None:
         raw = await self._store.async_load() or {}
         self.state = PlantState(
             master=raw.get("master", True),
-            pause_days=raw.get("pause_days", 0),
+            pause_until=raw.get("pause_until"),
+            week_id=raw.get("week_id"),
+            rain_closed=raw.get("rain_closed", 0.0),
+            rain_last=raw.get("rain_last", 0.0),
             areas={
                 sub_id: AreaState.from_dict(area_raw)
                 for sub_id, area_raw in raw.get("areas", {}).items()
+                if sub_id in self.areas
             },
         )
-        # Scarta lo stato di aree che non esistono più.
-        current = set(self.areas)
-        for sub_id in list(self.state.areas):
-            if sub_id not in current:
-                self.state.areas.pop(sub_id)
-        for sub_id in current:
+        for sub_id in self.areas:
             self.area_state(sub_id)
 
     def _data_to_save(self) -> dict[str, Any]:
         return {
             "master": self.state.master,
-            "pause_days": self.state.pause_days,
-            "areas": {
-                sub_id: {
-                    "enabled": a.enabled,
-                    "manual_duration": a.manual_duration,
-                    "week_total": a.week_total,
-                    "last_run": a.last_run,
-                }
-                for sub_id, a in self.state.areas.items()
-            },
+            "pause_until": self.state.pause_until,
+            "week_id": self.state.week_id,
+            "rain_closed": self.state.rain_closed,
+            "rain_last": self.state.rain_last,
+            "areas": {sub_id: vars(a) for sub_id, a in self.state.areas.items()},
         }
-
-    @callback
-    def async_changed(self) -> None:
-        """Salva (con ritardo) e avvisa le entità."""
-        self._store.async_delay_save(self._data_to_save, SAVE_DELAY)
-        async_dispatcher_send(self.hass, self.signal)
 
     async def async_flush(self) -> None:
         await self._store.async_save(self._data_to_save())
@@ -146,18 +262,241 @@ class QuenchRuntime:
     async def async_remove_store(self) -> None:
         await self._store.async_remove()
 
+    @callback
+    def async_changed(self) -> None:
+        """Ricalcola, salva con ritardo e avvisa le entità."""
+        self._evaluate()
+        self._store.async_delay_save(self._data_to_save, SAVE_DELAY)
+        async_dispatcher_send(self.hass, self.signal)
+
+    # ------------------------------------------------------------ settimana
+
+    def _roll_week(self) -> None:
+        week = _week_id(dt_util.now().date())
+        if self.state.week_id == week:
+            return
+        if self.state.week_id is not None:
+            _LOGGER.debug("Nuova settimana %s: azzero accumulatori", week)
+        self.state.week_id = week
+        for area in self.state.areas.values():
+            area.week_total = 0.0
+        # Il sensore giornaliero può non essersi ancora azzerato: parto da -lettura
+        # così il totale settimanale riparte da 0 e torna pari al reset del sensore.
+        self.state.rain_closed = -self.state.rain_last
+
+    # ------------------------------------------------------------ pioggia
+
+    def _read_rain(self, state) -> None:
+        if state is None or state.state in (STATE_UNKNOWN, STATE_UNAVAILABLE):
+            return
+        value = _float(state.state)
+        if value is None:
+            return
+        if value < self.state.rain_last - 0.05:
+            # Il sensore giornaliero si è azzerato: chiudo il giorno.
+            self.state.rain_closed += self.state.rain_last
+        self.state.rain_last = value
+
+    @callback
+    def _on_rain(self, event: Event[EventStateChangedData]) -> None:
+        self._roll_week()
+        self._read_rain(event.data["new_state"])
+        self.async_changed()
+
+    # ------------------------------------------------------------ switch
+
+    @callback
+    def _on_switch(self, event: Event[EventStateChangedData]) -> None:
+        switch = event.data["entity_id"]
+        sub_id = self._switch_area.get(switch)
+        new, old = event.data["new_state"], event.data["old_state"]
+        if sub_id is None or new is None:
+            return
+        live = self.live_for(sub_id)
+        area = self.area_state(sub_id)
+        now = dt_util.utcnow()
+        was_on = old is not None and old.state == STATE_ON
+
+        if new.state == STATE_ON and not was_on:
+            if not live.starts:
+                # Inizio di un run reale: fotografo la decisione di Quench.
+                self._evaluate()
+                area.compare_minutes = live.minutes
+                area.compare_reason = live.reason
+                live.session = {}
+            live.starts[switch] = now
+            live.running = True
+        elif was_on and new.state != STATE_ON:
+            start = live.starts.pop(switch, None)
+            if start is not None:
+                minutes = (now - start).total_seconds() / 60
+                live.session[switch] = live.session.get(switch, 0.0) + minutes
+            if not live.starts:
+                live.running = False
+                self._close_session(sub_id, now)
+        self.async_changed()
+
+    def _close_session(self, sub_id: str, end: datetime) -> None:
+        live = self.live_for(sub_id)
+        session, live.session = live.session, {}
+        if not session:
+            return
+        # Ogni switch bagna la sua parte dell'area: conta la media per switch.
+        minutes = sum(session.values()) / len(session)
+        sub = self.areas[sub_id]
+        amount = calc.from_minutes(minutes, sub.data[CONF_UNIT], sub.data.get(CONF_FLOW_RATE))
+        area = self.area_state(sub_id)
+        self._roll_week()
+        area.week_total += amount or 0.0
+        area.last_run = end.isoformat()
+        area.last_run_minutes = round(minutes, 1)
+        area.last_run_amount = round(amount, 2) if amount is not None else None
+        _LOGGER.debug("Run reale chiuso su %s: %.1f min, %s", sub.title, minutes, amount)
+        self.hass.bus.async_fire(
+            f"{DOMAIN}_run_observed",
+            {
+                "entry_id": self.entry.entry_id,
+                "area": sub.title,
+                "minutes": area.last_run_minutes,
+                "amount": area.last_run_amount,
+                "quench_minutes": area.compare_minutes,
+                "quench_reason": area.compare_reason,
+            },
+        )
+
+    # ------------------------------------------------------------ ingressi esterni
+
+    @callback
+    def _on_input(self, event: Event[EventStateChangedData]) -> None:
+        # La temperatura di riferimento si aggiorna nel refresh orario; qui serve
+        # solo come ripiego quando il recorder non ha ancora statistiche.
+        if self.live.ref_temperature is None:
+            self.async_changed()
+
+    async def _on_tick(self, _now: datetime) -> None:
+        self._roll_week()
+        self.async_changed()
+
+    async def _on_refresh(self, _now: datetime) -> None:
+        await self.async_refresh_inputs()
+
+    async def async_refresh_inputs(self) -> None:
+        self.live.ref_temperature = await self._async_reference_temperature()
+        self.live.rain_forecast = await self._async_rain_forecast()
+        self.async_changed()
+
+    async def _async_reference_temperature(self) -> float | None:
+        cfg = self.plant_config
+        entity_id = cfg.get(CONF_TEMP_SENSOR)
+        if not entity_id:
+            return None
+        mode = cfg.get(CONF_TEMP_REFERENCE)
+        days = 1 if mode == TEMP_REF_MAX_YESTERDAY else 7 if mode == TEMP_REF_MEAN_7D else 3
+        stat = "max" if mode == TEMP_REF_MAX_YESTERDAY else "mean"
+        try:
+            from homeassistant.components.recorder import get_instance
+            from homeassistant.components.recorder.statistics import (
+                statistics_during_period,
+            )
+
+            end = dt_util.start_of_local_day()
+            start = end - timedelta(days=days)
+            result = await get_instance(self.hass).async_add_executor_job(
+                statistics_during_period,
+                self.hass, start, end, {entity_id}, "day", None, {stat},
+            )
+            values = [row[stat] for row in result.get(entity_id, []) if row.get(stat) is not None]
+            if values:
+                return round(max(values) if stat == "max" else sum(values) / len(values), 1)
+        except Exception as err:  # recorder assente o senza statistiche
+            _LOGGER.debug("Statistiche non disponibili per %s: %s", entity_id, err)
+        return None
+
+    async def _async_rain_forecast(self) -> float | None:
+        weather = self.plant_config.get(CONF_WEATHER)
+        if not weather:
+            return None
+        try:
+            response = await self.hass.services.async_call(
+                "weather", "get_forecasts",
+                {"entity_id": weather, "type": "daily"},
+                blocking=True, return_response=True,
+            )
+        except Exception as err:
+            _LOGGER.debug("Previsioni non disponibili da %s: %s", weather, err)
+            return None
+        today = dt_util.now().date()
+        for item in (response or {}).get(weather, {}).get("forecast", []):
+            when = dt_util.parse_datetime(item.get("datetime", ""))
+            if when and dt_util.as_local(when).date() >= today:
+                return _float(item.get("precipitation")) or 0.0
+        return None
+
+    # ------------------------------------------------------------ valutazione
+
+    def _current_temperature(self) -> float | None:
+        if self.live.ref_temperature is not None:
+            return self.live.ref_temperature
+        state = self.hass.states.get(self.plant_config.get(CONF_TEMP_SENSOR, ""))
+        return _float(state.state) if state else None
+
+    @callback
+    def _evaluate(self) -> None:
+        cfg = self.plant_config
+        try:
+            rows = parse_table(cfg.get(CONF_TEMP_TABLE, ""))
+        except ValueError:
+            rows = []
+        temperature = self._current_temperature()
+        self.live.table_value = (
+            lookup(rows, temperature) if rows and temperature is not None else None
+        )
+        paused = self.pause_days_left > 0
+
+        for sub_id, sub in self.areas.items():
+            data = sub.data
+            unit = data[CONF_UNIT]
+            rate = data.get(CONF_FLOW_RATE)
+            area = self.area_state(sub_id)
+            live = self.live_for(sub_id)
+
+            need = (
+                calc.weekly_need(
+                    cfg.get(CONF_TABLE_OUTPUT), self.live.table_value, unit, rate,
+                    data.get(CONF_BASE_VALUE),
+                )
+                if self.live.table_value is not None
+                else None
+            )
+            rain = calc.rain_in_unit(self.rain_week, unit, rate)
+            bal = calc.balance(need, area.week_total, rain)
+            live.need, live.rain = bal.need, bal.rain
+            live.residual, live.coverage = bal.residual, bal.coverage
+
+            decision = calc.decide(
+                master=self.state.master,
+                paused=paused,
+                area_enabled=area.enabled,
+                rain_forecast=self.live.rain_forecast,
+                rain_skip_threshold=cfg.get(CONF_RAIN_SKIP, DEFAULT_RAIN_SKIP),
+                residual=bal.residual,
+                unit=unit,
+                rate=rate,
+                min_duration=data.get(CONF_MIN_DURATION, DEFAULT_MIN_DURATION),
+                max_duration=data.get(CONF_MAX_DURATION, DEFAULT_MAX_DURATION),
+            )
+            live.reason, live.minutes = decision.reason, decision.minutes
+
     # ------------------------------------------------------------ azioni
 
     async def async_manual_start(self, subentry_id: str) -> None:
-        """Fase 1: prova a vuoto. Registra la richiesta, non apre valvole."""
+        """Modalità ombra: registra la richiesta, non apre valvole."""
         sub = self.areas[subentry_id]
         area = self.area_state(subentry_id)
         _LOGGER.warning(
-            "Quench (fase 1, prova a vuoto): avvio manuale '%s' per %s min "
-            "su %s. Nessuno switch è stato acceso",
-            sub.title,
-            area.manual_duration,
-            ", ".join(sub.data.get("switches", [])),
+            "Quench (modalità ombra): avvio manuale '%s' per %s min su %s. "
+            "Nessuno switch è stato acceso",
+            sub.title, area.manual_duration, ", ".join(sub.data.get(CONF_SWITCHES, [])),
         )
         self.hass.bus.async_fire(
             f"{DOMAIN}_dry_run",
@@ -165,6 +504,9 @@ class QuenchRuntime:
                 "entry_id": self.entry.entry_id,
                 "area": sub.title,
                 "duration_min": area.manual_duration,
-                "switches": sub.data.get("switches", []),
+                "switches": sub.data.get(CONF_SWITCHES, []),
             },
         )
+
+    def unit_of(self, subentry_id: str) -> str:
+        return self.areas[subentry_id].data.get(CONF_UNIT, UNIT_MM)

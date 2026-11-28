@@ -9,12 +9,12 @@ ricevuto, con valvole, unità di misura e limiti propri.
 
 🇬🇧 [English](README.md)
 
-> [!WARNING]
-> **La 0.1.0 è uno scheletro.** Configurazione, entità e persistenza ci sono,
-> ma Quench **non accende ancora nessuno switch**. Il pulsante di avvio
-> manuale fa una prova a vuoto: scrive nel log e lancia l'evento
-> `quench_dry_run`. Logica di irrigazione, pianificazione e servizi arrivano
-> con le prossime versioni.
+> [!NOTE]
+> **Modalità ombra.** Fino alla 0.3 Quench **non accende né spegne mai uno
+> switch**. Osserva gli switch delle aree (comandati da quello che usi oggi:
+> Node-RED, Scheduler, automazioni), conta l'acqua data, tiene il bilancio
+> settimanale e calcola cosa farebbe lui. Puoi farlo girare accanto al tuo
+> impianto attuale e confrontare prima di affidargli le valvole.
 
 ## Installazione
 
@@ -40,6 +40,7 @@ Poi, dalla pagina dell'integrazione, **Aggiungi area** per ogni zona.
 | Sensore temperatura esterna | `device_class: temperature` |
 | Sensore pioggia giornaliera | `device_class: precipitation` |
 | Entità meteo | facoltativa, per le previsioni |
+| Salta con pioggia prevista | mm previsti oggi oltre i quali il run salta, 0 spegne il controllo |
 | Temperatura di riferimento | massima di ieri, media 3 giorni, media 7 giorni |
 | Output della tabella | mm a settimana, minuti al giorno, moltiplicatore |
 | Tabella delle temperature | una soglia per riga, es. `24: 20` |
@@ -58,12 +59,48 @@ supera la temperatura. Sotto la prima soglia il valore è 0.
 Uno switch può stare in una sola area. La portata è obbligatoria quando l'area
 lavora in mm, oppure quando la tabella dà mm e l'area ragiona in minuti.
 
+## Come decide
+
+1. La temperatura di riferimento arriva dalle statistiche giornaliere del
+   recorder (massima di ieri, oppure media di 3 o 7 giorni).
+2. La tabella la trasforma nel fabbisogno settimanale, convertito
+   nell'unità di ogni area.
+3. Si tolgono la pioggia della settimana e l'acqua già data.
+4. Quello che resta diventa il run, salvo uno stop. I controlli seguono
+   quest'ordine: irrigazione automatica spenta, pausa, area disattivata,
+   pioggia prevista, fabbisogno già coperto, run sotto la durata minima. Il
+   run non supera mai la durata massima dell'area.
+
+I totali settimanali ripartono il lunedì.
+
 ## Entità
 
 | Dispositivo | Entità |
 |---|---|
-| Impianto | Stato, Irrigazione automatica, Pausa (giorni) |
-| Ogni area | Irrigato settimana, Ultima irrigazione, Area abilitata, Durata manuale, Avvio manuale |
+| Impianto | Stato, Irrigazione automatica, Pausa (giorni), Temperatura di riferimento, Valore tabella, Pioggia settimana, Pioggia prevista oggi |
+| Ogni area | Irrigato settimana, Fabbisogno settimana, Fabbisogno residuo, Copertura fabbisogno, Run Quench, Decisione, Ultima irrigazione, Durata ultimo run, Quench all'ultimo run, Decisione all'ultimo run, Area abilitata, Durata manuale, Avvio manuale |
+
+Quando parte un run reale, Quench si segna la decisione che aveva in quel
+momento (*Quench all'ultimo run*), così puoi metterla accanto a quello che è
+successo davvero. A fine run lancia anche l'evento `quench_run_observed`.
+
+## Dashboard
+
+Quench include una strategia di dashboard che costruisce le viste a partire
+dalle aree, solo con card native.
+
+1. **Impostazioni → Dashboard → Aggiungi dashboard → Nuova dashboard da zero.**
+2. Aprila, poi **Modifica → tre puntini → Editor di configurazione grezza**, e
+   sostituisci tutto con:
+
+   ```yaml
+   strategy:
+     type: custom:quench
+   ```
+
+Ottieni una vista **Irrigazione** (impianto più una sezione per area) e una
+vista **Confronto** che mette l'ultimo run reale di ogni area accanto alla
+decisione di Quench. Aggiungi o togli un'area e la dashboard si adegua.
 
 ## Licenza
 
