@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.4.0
+
+Quench can water on its own.
+
+- **Schedule per area:** days of the week and one or more start times, set in
+  the Admin view. With a schedule, runs per week come from it
+- **Mode per area:** *shadow* (default) watches and computes; at scheduled
+  times it records what it would have given (`quench_shadow_run`). *Active*
+  decides and waters at the scheduled times
+- **Active mode:** one area at a time through a queue; switches of an area in
+  series (each for the full run) or in parallel; HA timers instead of sleeps;
+  switches always turned off, even after an error or a stop; a switch going
+  unavailable stops the run; after a restart, switches of active areas found
+  on are turned off
+- **Services:** `quench.start_area` (area device, optional duration),
+  `quench.skip_next`, `quench.stop_all`, `quench.pause`
+- **Events:** `quench_run_started`, `quench_run_finished`, `quench_skipped`,
+  `quench_shadow_run`
+- **New entities per area:** next scheduled run, last skip, mode (diagnostic),
+  skip next run button. System status now lists the running area and the queue
+- Manual start and `start_area` water for real in active mode, dry run in
+  shadow mode. Durations never exceed the area's maximum
+
 ## 0.3.1
 
 - Admin view: each area lists its linked switches with name, entity id and

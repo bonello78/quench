@@ -105,6 +105,7 @@
           "area_disabled": "Area disabled",
           "rain_recent": "Rain in the last 24 hours",
           "rain_forecast": "Rain forecast",
+          "skip_next": "Skipped by hand",
           "covered": "Need already covered",
           "below_min": "Below minimum duration",
           "no_data": "Not enough data"
@@ -119,9 +120,35 @@
           "area_disabled": "Area disabled",
           "rain_recent": "Rain in the last 24 hours",
           "rain_forecast": "Rain forecast",
+          "skip_next": "Skipped by hand",
           "covered": "Need already covered",
           "below_min": "Below minimum duration",
           "no_data": "Not enough data"
+        }
+      },
+      "last_skip": {
+        "name": "Last skip",
+        "state": {
+          "run": "Would water",
+          "disabled": "Automatic irrigation off",
+          "paused": "Paused",
+          "area_disabled": "Area disabled",
+          "rain_recent": "Rain in the last 24 hours",
+          "rain_forecast": "Rain forecast",
+          "skip_next": "Skipped by hand",
+          "covered": "Need already covered",
+          "below_min": "Below minimum duration",
+          "no_data": "Not enough data"
+        }
+      },
+      "next_scheduled": {
+        "name": "Next scheduled run"
+      },
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "shadow": "Shadow",
+          "active": "Active"
         }
       }
     },
@@ -144,7 +171,55 @@
     "button": {
       "manual_start": {
         "name": "Manual start"
+      },
+      "skip_next": {
+        "name": "Skip next run"
       }
+    }
+  },
+  "services": {
+    "start_area": {
+      "name": "Start area",
+      "description": "Starts a run on the area. In shadow mode it's a dry run.",
+      "fields": {
+        "area": {
+          "name": "Area",
+          "description": "The Quench area device."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Minutes. Defaults to the area's manual duration. Never beyond the maximum duration."
+        }
+      }
+    },
+    "skip_next": {
+      "name": "Skip next run",
+      "description": "The area's next scheduled run won't start.",
+      "fields": {
+        "area": {
+          "name": "Area",
+          "description": "The Quench area device."
+        }
+      }
+    },
+    "stop_all": {
+      "name": "Stop all",
+      "description": "Stops the running run and clears the queue, in every system."
+    },
+    "pause": {
+      "name": "Pause",
+      "description": "Pauses automatic irrigation for the given number of days. 0 resumes it.",
+      "fields": {
+        "days": {
+          "name": "Days",
+          "description": "Pauses automatic irrigation for the given number of days. 0 resumes it."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_area": {
+      "message": "Quench area not found: {area}"
     }
   }
 }

@@ -102,6 +102,27 @@ T = {
         "r_covered": "Fabbisogno già coperto",
         "r_below_min": "Sotto la durata minima",
         "r_no_data": "Dati insufficienti",
+        "r_skip_next": "Salto richiesto a mano",
+        "e_next_scheduled": "Prossimo run in programma",
+        "e_last_skip": "Ultimo salto",
+        "e_mode": "Modalità",
+        "m_shadow": "Ombra",
+        "m_active": "Attiva",
+        "e_skip_next": "Salta il prossimo run",
+        "svc_start": "Avvia area",
+        "svc_start_d": "Avvia un run sull'area. In modalità ombra è una prova a vuoto.",
+        "svc_area": "Area",
+        "svc_area_d": "Il dispositivo dell'area Quench.",
+        "svc_dur": "Durata",
+        "svc_dur_d": "Minuti. Se manca vale la durata manuale dell'area. Mai oltre la durata massima.",
+        "svc_skip": "Salta il prossimo run",
+        "svc_skip_d": "Il prossimo run in programma dell'area non parte.",
+        "svc_stop": "Ferma tutto",
+        "svc_stop_d": "Interrompe il run in corso e svuota la coda, in tutti gli impianti.",
+        "svc_pause": "Pausa",
+        "svc_pause_d": "Sospende l'irrigazione automatica per il numero di giorni indicato. 0 la riprende.",
+        "svc_days": "Giorni",
+        "exc_unknown_area": "Area Quench non trovata: {area}",
     },
     "en": {
         "plant_title": "Irrigation system",
@@ -191,10 +212,31 @@ T = {
         "r_covered": "Need already covered",
         "r_below_min": "Below minimum duration",
         "r_no_data": "Not enough data",
+        "r_skip_next": "Skipped by hand",
+        "e_next_scheduled": "Next scheduled run",
+        "e_last_skip": "Last skip",
+        "e_mode": "Mode",
+        "m_shadow": "Shadow",
+        "m_active": "Active",
+        "e_skip_next": "Skip next run",
+        "svc_start": "Start area",
+        "svc_start_d": "Starts a run on the area. In shadow mode it's a dry run.",
+        "svc_area": "Area",
+        "svc_area_d": "The Quench area device.",
+        "svc_dur": "Duration",
+        "svc_dur_d": "Minutes. Defaults to the area's manual duration. Never beyond the maximum duration.",
+        "svc_skip": "Skip next run",
+        "svc_skip_d": "The area's next scheduled run won't start.",
+        "svc_stop": "Stop all",
+        "svc_stop_d": "Stops the running run and clears the queue, in every system.",
+        "svc_pause": "Pause",
+        "svc_pause_d": "Pauses automatic irrigation for the given number of days. 0 resumes it.",
+        "svc_days": "Days",
+        "exc_unknown_area": "Quench area not found: {area}",
     },
 }
 
-REASONS = ["run", "disabled", "paused", "area_disabled", "rain_recent", "rain_forecast", "covered", "below_min", "no_data"]
+REASONS = ["run", "disabled", "paused", "area_disabled", "rain_recent", "rain_forecast", "skip_next", "covered", "below_min", "no_data"]
 ERRORS = ["table_format", "table_empty", "table_duplicate"]
 AREA_ERRORS = ["table_format", "table_empty", "table_duplicate", "no_switches", "switch_in_use", "flow_rate_required", "base_value_required", "min_over_max"]
 
@@ -273,7 +315,9 @@ def build(lang: str) -> dict:
                     "residual", "coverage", "next_run", "last_run_minutes", "compare_minutes",
                 ]},
                 **{k: {"name": t[f"e_{k}"], "state": {r: t[f"r_{r}"] for r in REASONS}}
-                   for k in ["decision", "compare_reason"]},
+                   for k in ["decision", "compare_reason", "last_skip"]},
+                "next_scheduled": {"name": t["e_next_scheduled"]},
+                "mode": {"name": t["e_mode"], "state": {"shadow": t["m_shadow"], "active": t["m_active"]}},
             },
             "switch": {
                 "master": {"name": t["e_master"]},
@@ -283,8 +327,30 @@ def build(lang: str) -> dict:
                 "pause_days": {"name": t["e_pause_days"]},
                 "manual_duration": {"name": t["e_manual_duration"]},
             },
-            "button": {"manual_start": {"name": t["e_manual_start"]}},
+            "button": {
+                "manual_start": {"name": t["e_manual_start"]},
+                "skip_next": {"name": t["e_skip_next"]},
+            },
         },
+        "services": {
+            "start_area": {
+                "name": t["svc_start"], "description": t["svc_start_d"],
+                "fields": {
+                    "area": {"name": t["svc_area"], "description": t["svc_area_d"]},
+                    "duration": {"name": t["svc_dur"], "description": t["svc_dur_d"]},
+                },
+            },
+            "skip_next": {
+                "name": t["svc_skip"], "description": t["svc_skip_d"],
+                "fields": {"area": {"name": t["svc_area"], "description": t["svc_area_d"]}},
+            },
+            "stop_all": {"name": t["svc_stop"], "description": t["svc_stop_d"]},
+            "pause": {
+                "name": t["svc_pause"], "description": t["svc_pause_d"],
+                "fields": {"days": {"name": t["svc_days"], "description": t["svc_pause_d"]}},
+            },
+        },
+        "exceptions": {"unknown_area": {"message": t["exc_unknown_area"]}},
     }
 
 

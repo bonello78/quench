@@ -38,13 +38,37 @@ Copy `custom_components/quench` into `/config/custom_components/` and restart.
      mean), daily, weekly and last-24h rain sensors, weather entity, rain
      threshold, table output (mm per week, minutes per day, multiplier) and the
      temperature table, edited row by row with a preview of today's value
-   - **Areas:** add, rename, delete; switches (one area each, in series or in
+   - **Areas:** add, rename, delete; mode (shadow or active); schedule (days and
+     start times); switches (one area each, in series or in
      parallel), unit (mm or minutes), flow rate, runs per week, minimum and
      maximum run length, optional own table that gives the area's weekly need
      directly
 
 The table works in steps: the row with the highest threshold that doesn't
 exceed the temperature wins. Below the first threshold the value is 0.
+
+## Shadow and active
+
+Every area starts in **shadow** mode: Quench never touches its switches, it
+watches them, counts the water and, at the scheduled times, records what it
+would have given. Switch an area to **active** when you trust it: at the
+scheduled times Quench decides and waters, one area at a time.
+
+In active mode the switches are always turned off at the end of a run, after
+an error or after `quench.stop_all`; a switch going unavailable stops the run;
+after a restart any switch of an active area found on is turned off.
+
+## Services
+
+| Service | What it does |
+|---|---|
+| `quench.start_area` | Runs an area now (area device, optional minutes). Dry run in shadow mode |
+| `quench.skip_next` | The area's next scheduled run won't start |
+| `quench.stop_all` | Stops the running run and clears the queue |
+| `quench.pause` | Pauses automatic irrigation for N days, 0 resumes |
+
+Events: `quench_run_started`, `quench_run_finished`, `quench_skipped`,
+`quench_shadow_run`, `quench_run_observed`.
 
 ## How it decides
 
@@ -94,9 +118,9 @@ strategy:
 - [x] 0.1 — setup, areas, entities, persistence
 - [x] 0.2 — shadow mode, water balance, rain, decision, dashboard strategy
 - [x] 0.3 — dashboard with Indicators, Statistics and Admin views; setup moved out of the config flow
-- [ ] 0.4 — built-in scheduler, services, events
-- [ ] 0.5 — active mode: queue, series/parallel, safety
-- [ ] 1.0 — HACS default listing
+- [x] 0.4 — schedule, active mode (queue, series/parallel, safety), services, events
+- [ ] 0.9 — polish: diagnostics, screenshots, docs
+- [ ] 1.0 — Marketplace catalog listing
 
 ## License
 

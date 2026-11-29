@@ -1,0 +1,32 @@
+start_area:
+  fields:
+    area:
+      required: true
+      selector:
+        device:
+          integration: quench
+          model: Area
+    duration:
+      selector:
+        number:
+          min: 1
+          max: 240
+          unit_of_measurement: min
+skip_next:
+  fields:
+    area:
+      required: true
+      selector:
+        device:
+          integration: quench
+          model: Area
+stop_all:
+pause:
+  fields:
+    days:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 30
+          unit_of_measurement: d

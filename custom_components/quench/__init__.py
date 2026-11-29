@@ -12,7 +12,7 @@ from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN, PLATFORMS, STRATEGY_URL, VERSION
-from . import websocket
+from . import services, websocket
 from .runtime import QuenchRuntime
 
 _LOGGER = logging.getLogger(__name__)
@@ -24,6 +24,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     websocket.async_register(hass)
+    services.async_register(hass)
     await _async_register_frontend(hass)
     return True
 
@@ -58,6 +59,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: QuenchConfigEntry) -> bo
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: QuenchConfigEntry) -> bool:
+    await entry.runtime_data.executor.async_shutdown()
     await entry.runtime_data.async_flush()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 

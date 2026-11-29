@@ -17,7 +17,10 @@ async def async_setup_entry(
 ) -> None:
     runtime = entry.runtime_data
     for sub_id, sub in runtime.areas.items():
-        async_add_entities([ManualStartButton(runtime, sub)], config_subentry_id=sub_id)
+        async_add_entities(
+            [ManualStartButton(runtime, sub), SkipNextButton(runtime, sub)],
+            config_subentry_id=sub_id,
+        )
 
 
 class ManualStartButton(AreaEntity, ButtonEntity):
@@ -26,3 +29,11 @@ class ManualStartButton(AreaEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self.runtime.async_manual_start(self.subentry.subentry_id)
+
+
+class SkipNextButton(AreaEntity, ButtonEntity):
+    def __init__(self, runtime, subentry) -> None:
+        super().__init__(runtime, subentry, "skip_next")
+
+    async def async_press(self) -> None:
+        self.runtime.async_skip_next(self.subentry.subentry_id)

@@ -13,7 +13,7 @@
  * Solo card native, più la card di configurazione custom:quench-admin-card.
  */
 
-const VERSION = "0.3.1";
+const VERSION = "0.4.0";
 
 /* ------------------------------------------------------------------ testi */
 
@@ -76,6 +76,18 @@ const LABELS = {
     switches: "Switch associati",
     addSwitch: "Aggiungi switch",
     noSwitch: "Nessuno switch associato.",
+    mode: "Modalità",
+    modeHelp: "Ombra: Quench osserva e calcola, non tocca le valvole. Attiva: Quench irriga da solo agli orari del programma.",
+    schedule: "Programma",
+    days: "Giorni",
+    times: "Orari",
+    addTime: "Aggiungi orario",
+    scheduleHelp: "Con un programma le erogazioni a settimana si contano da qui (giorni × orari).",
+    runsFromSchedule: "Erogazioni a settimana dal programma",
+    nextScheduled: "Prossimo run",
+    lastSkip: "Ultimo salto",
+    skipNext: "Salta il prossimo",
+    activeWarn: "In modalità attiva Quench accende e spegne gli switch. Assicurati che nessun altro sistema (es. Node-RED) comandi le stesse valvole.",
     remove: "Togli",
     switchMode: "Più switch",
     unit: "Unità",
@@ -107,8 +119,14 @@ const LABELS = {
       parallel: "In parallelo",
       mm: "Millimetri",
       min: "Minuti",
+      shadow: "Ombra",
+      active: "Attiva",
     },
+    weekdays: { mon: "Lun", tue: "Mar", wed: "Mer", thu: "Gio", fri: "Ven", sat: "Sab", sun: "Dom" },
     errors: {
+      invalid_time: "Orario non valido (HH:MM)",
+      schedule_required: "In modalità attiva serve un programma (giorni e orari)",
+      schedule_incomplete: "Il programma vuole sia i giorni sia gli orari",
       required: "Campo obbligatorio",
       rain_required: "Serve il sensore giornaliero o quello settimanale",
       invalid_number: "Numero non valido",
@@ -180,6 +198,18 @@ const LABELS = {
     switches: "Linked switches",
     addSwitch: "Add switch",
     noSwitch: "No switch linked.",
+    mode: "Mode",
+    modeHelp: "Shadow: Quench watches and computes, never touches the valves. Active: Quench waters on its own at the scheduled times.",
+    schedule: "Schedule",
+    days: "Days",
+    times: "Times",
+    addTime: "Add time",
+    scheduleHelp: "With a schedule, runs per week come from here (days × times).",
+    runsFromSchedule: "Runs per week from the schedule",
+    nextScheduled: "Next run",
+    lastSkip: "Last skip",
+    skipNext: "Skip next",
+    activeWarn: "In active mode Quench turns the switches on and off. Make sure no other system (e.g. Node-RED) drives the same valves.",
     remove: "Remove",
     switchMode: "Multiple switches",
     unit: "Unit",
@@ -211,8 +241,14 @@ const LABELS = {
       parallel: "In parallel",
       mm: "Millimetres",
       min: "Minutes",
+      shadow: "Shadow",
+      active: "Active",
     },
+    weekdays: { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" },
     errors: {
+      invalid_time: "Invalid time (HH:MM)",
+      schedule_required: "Active mode needs a schedule (days and times)",
+      schedule_incomplete: "The schedule needs both days and times",
       required: "Required",
       rain_required: "Pick the daily or the weekly rain sensor",
       invalid_number: "Invalid number",
@@ -295,14 +331,21 @@ function areaIndicators(a, plant, L) {
       ...tile(e.last_run, L.lastRun, { ...half, icon: "mdi:history" }),
       ...tile(e.residual, L.residual, half),
       ...tile(e.next_run, L.nextRun, { ...half, icon: "mdi:calendar-clock", color: "blue" }),
-      ...tile(e.decision, L.decision, { ...half, icon: "mdi:skip-next", color: "amber" }),
+      ...tile(e.decision, L.decision, { ...half, icon: "mdi:head-cog-outline", color: "amber" }),
+      ...tile(e.next_scheduled, L.nextScheduled, { ...half, icon: "mdi:calendar-clock" }),
+      ...tile(e.last_skip, L.lastSkip, { ...half, icon: "mdi:skip-next", color: "amber" }),
       ...tile(e.area_enabled, L.enabled, half),
       ...tile(e.manual_start, L.manualStart, {
         ...half,
         icon: "mdi:play-circle-outline",
         tap_action: { action: "perform-action", perform_action: "button.press", target: { entity_id: e.manual_start } },
       }),
-      ...tile(e.manual_duration, L.manualDuration, { features: [{ type: "numeric-input", style: "buttons" }] }),
+      ...tile(e.skip_next, L.skipNext, {
+        ...half,
+        icon: "mdi:skip-next-circle-outline",
+        tap_action: { action: "perform-action", perform_action: "button.press", target: { entity_id: e.skip_next } },
+      }),
+      ...tile(e.manual_duration, L.manualDuration, { ...half, features: [{ type: "numeric-input", style: "buttons" }] }),
     ],
   };
 }
@@ -455,6 +498,13 @@ const STYLE = `
   summary { cursor: pointer; padding: 14px 0; list-style: none; display: flex; align-items: center; gap: 10px; }
   summary::-webkit-details-marker { display: none; }
   summary .meta { color: var(--secondary-text-color); font-size: 0.85rem; margin-left: auto; }
+  .days { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .day { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 16px;
+    background: var(--secondary-background-color); font-size: 0.85rem; color: var(--primary-text-color); margin: 0; }
+  .day input { width: auto; }
+  .times { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .time { display: inline-flex; align-items: center; gap: 2px; }
+  .time input { width: 120px; }
   .toggle { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; margin: 4px 0 8px; }
   .toggle input { width: auto; }
 `;
@@ -506,6 +556,9 @@ class QuenchAdminCard extends HTMLElement {
       draft: {
         ...d,
         switches: [...(d.switches || [])],
+        days: [...(d.days || [])],
+        times: [...(d.times || [])],
+        mode: d.mode || "shadow",
         _own: !!(d.area_table || "").trim(),
         _rows: parseTable(d.area_table || ""),
       },
@@ -666,7 +719,15 @@ class QuenchAdminCard extends HTMLElement {
       .map((s) => `<option value="${esc(s.id)}">${esc(s.name)} · ${esc(s.id)}</option>`)
       .join("");
     const showBase = !d._own && entry.plantDraft.table_output === "multiplier";
-    const meta = [d.switches.length ? d.switches.join(", ") : "", unitLabel].filter(Boolean).join(" · ");
+    const WD = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+    const days = WD.map(
+      (w) => `<label class="day"><input type="checkbox" data-day="${w}" ${(d.days || []).includes(w) ? "checked" : ""}>${esc(L.weekdays[w])}</label>`
+    ).join("");
+    const times = (d.times || [])
+      .map((tm, i) => `<span class="time"><input type="time" data-time="${i}" value="${esc(tm)}"><button class="icon" data-act="time-del" data-i="${i}">×</button></span>`)
+      .join("");
+    const planned = (d.days || []).length * (d.times || []).filter(Boolean).length;
+    const meta = [L.opts[d.mode || "shadow"], d.switches.length ? d.switches.join(", ") : "", unitLabel].filter(Boolean).join(" · ");
     return `
       <details data-area="${ai}" ${a.open ? "open" : ""}>
         <summary><h3>${esc(a.title || L.newArea)}</h3><span class="meta">${esc(meta)}</span></summary>
@@ -680,13 +741,24 @@ class QuenchAdminCard extends HTMLElement {
             "",
             "full"
           )}
+          ${this._field(L.mode, this._choice("mode", d.mode || "shadow", ["shadow", "active"]), "mode", er, L.modeHelp)}
+          ${d.mode === "active" ? `<div class="full help" style="color:var(--warning-color)">⚠ ${esc(L.activeWarn)}</div>` : ""}
           ${this._field(L.switchMode, this._choice("switch_mode", d.switch_mode, ["serial", "parallel"]), "switch_mode", er)}
           ${this._field(L.unit, this._choice("unit", d.unit, ["mm", "min"]), "unit", er)}
           ${this._field(L.flowRate, this._num("flow_rate", d.flow_rate, "0.1") + this._err("flow_rate", er), "flow_rate", er)}
-          ${this._field(L.runs, this._num("runs_per_week", d.runs_per_week, "1") + this._err("runs_per_week", er), "runs_per_week", er, L.runsHelp)}
+          ${planned
+            ? this._field(L.runsFromSchedule, `<input type="text" value="${planned}" disabled>`, "runs_per_week", er)
+            : this._field(L.runs, this._num("runs_per_week", d.runs_per_week, "1") + this._err("runs_per_week", er), "runs_per_week", er, L.runsHelp)}
           ${this._field(L.minDur, this._num("min_duration", d.min_duration, "1") + this._err("min_duration", er), "min_duration", er)}
           ${this._field(L.maxDur, this._num("max_duration", d.max_duration, "1") + this._err("max_duration", er), "max_duration", er)}
           ${showBase ? this._field(L.baseValue, this._num("base_value", d.base_value, "0.5") + this._err("base_value", er), "base_value", er) : ""}
+          <div class="full">
+            <label>${esc(L.schedule)}</label>
+            <div class="days">${days}</div>${this._err("days", er)}
+            <div class="times">${times}<button class="ghost" data-act="time-add">+ ${esc(L.addTime)}</button></div>
+            ${this._err("times", er)}
+            <div class="help">${esc(L.scheduleHelp)}</div>
+          </div>
           <div class="full">
             <label class="toggle"><input type="checkbox" data-k="_own" ${d._own ? "checked" : ""}> ${esc(L.ownTable)}</label>
             ${d._own ? `<div class="help" style="margin-bottom:8px">${esc(L.ownTableHelp)}</div>${this._tableEditor(`area:${ai}`, d._rows, er, "area_table", unitLabel, temp)}` : ""}
@@ -736,6 +808,18 @@ class QuenchAdminCard extends HTMLElement {
 
   _onChange(el) {
     const { entry, area } = this._ctx(el);
+    if (el.dataset.day !== undefined && area) {
+      const set = new Set(area.draft.days);
+      el.checked ? set.add(el.dataset.day) : set.delete(el.dataset.day);
+      area.draft.days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].filter((w) => set.has(w));
+      this._render();
+      return;
+    }
+    if (el.dataset.time !== undefined && area) {
+      area.draft.times[Number(el.dataset.time)] = el.value;
+      this._render();
+      return;
+    }
     if (el.dataset.row !== undefined) {
       this._rowsFor(entry, el.dataset.scope)[Number(el.dataset.row)][el.dataset.col] = el.value;
       this._render();
@@ -769,6 +853,14 @@ class QuenchAdminCard extends HTMLElement {
       this._rowsFor(entry, btn.dataset.scope).splice(Number(btn.dataset.row), 1);
       return this._render();
     }
+    if (act === "time-add") {
+      area.draft.times.push("06:00");
+      return this._render();
+    }
+    if (act === "time-del") {
+      area.draft.times.splice(Number(btn.dataset.i), 1);
+      return this._render();
+    }
     if (act === "sw-del") {
       area.draft.switches.splice(Number(btn.dataset.i), 1);
       return this._render();
@@ -779,7 +871,7 @@ class QuenchAdminCard extends HTMLElement {
         title: "",
         open: true,
         errors: {},
-        draft: { switches: [], switch_mode: "serial", unit: "mm", min_duration: 2, max_duration: 60, _own: false, _rows: [] },
+        draft: { switches: [], mode: "shadow", days: [], times: [], switch_mode: "serial", unit: "mm", min_duration: 2, max_duration: 60, _own: false, _rows: [] },
       });
       return this._render();
     }
@@ -805,6 +897,9 @@ class QuenchAdminCard extends HTMLElement {
       const d = area.draft;
       const payload = {
         switches: d.switches,
+        mode: d.mode,
+        days: d.days,
+        times: d.times.filter(Boolean),
         switch_mode: d.switch_mode,
         unit: d.unit,
         flow_rate: d.flow_rate,

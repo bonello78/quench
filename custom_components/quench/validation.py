@@ -9,9 +9,11 @@ from homeassistant.config_entries import ConfigEntry
 from .const import (
     CONF_AREA_TABLE,
     CONF_BASE_VALUE,
+    CONF_DAYS,
     CONF_FLOW_RATE,
     CONF_MAX_DURATION,
     CONF_MIN_DURATION,
+    CONF_MODE,
     CONF_RAIN_24H_SENSOR,
     CONF_RAIN_SENSOR,
     CONF_RAIN_SKIP,
@@ -23,11 +25,15 @@ from .const import (
     CONF_TEMP_REFERENCE,
     CONF_TEMP_SENSOR,
     CONF_TEMP_TABLE,
+    CONF_TIMES,
     CONF_UNIT,
     CONF_WEATHER,
     DEFAULT_MAX_DURATION,
     DEFAULT_MIN_DURATION,
+    AREA_MODES,
     DEFAULT_RAIN_SKIP,
+    MODE_SHADOW,
+    WEEKDAYS,
     MODE_SERIAL,
     OUTPUT_MM_WEEK,
     OUTPUT_MULTIPLIER,
@@ -40,6 +46,7 @@ from .const import (
     UNIT_MM,
     UNITS,
 )
+from .schedule import normalize_times
 from .table import TableError, format_table, parse_table
 
 DEFAULT_TABLE = "10: 0\n18: 10\n24: 20\n30: 30"
@@ -53,6 +60,9 @@ PLANT_DEFAULTS: dict[str, Any] = {
 
 AREA_DEFAULTS: dict[str, Any] = {
     CONF_SWITCHES: [],
+    CONF_MODE: MODE_SHADOW,
+    CONF_DAYS: [],
+    CONF_TIMES: [],
     CONF_SWITCH_MODE: MODE_SERIAL,
     CONF_UNIT: UNIT_MM,
     CONF_MIN_DURATION: DEFAULT_MIN_DURATION,
@@ -126,6 +136,23 @@ def validate_area(
         CONF_SWITCH_MODE: user_input.get(CONF_SWITCH_MODE, MODE_SERIAL),
         CONF_UNIT: user_input.get(CONF_UNIT, UNIT_MM),
     }
+    data[CONF_MODE] = user_input.get(CONF_MODE, MODE_SHADOW)
+    if data[CONF_MODE] not in AREA_MODES:
+        errors[CONF_MODE] = "invalid_choice"
+
+    days = [d for d in WEEKDAYS if d in (user_input.get(CONF_DAYS) or [])]
+    data[CONF_DAYS] = days
+    try:
+        data[CONF_TIMES] = normalize_times(user_input.get(CONF_TIMES) or [])
+    except ValueError:
+        errors[CONF_TIMES] = "invalid_time"
+        data[CONF_TIMES] = []
+    # In modalità attiva senza programma l'area non irrigherebbe mai da sola.
+    if data[CONF_MODE] != MODE_SHADOW and not (days and data[CONF_TIMES]) and CONF_TIMES not in errors:
+        errors[CONF_TIMES] = "schedule_required"
+    if bool(days) != bool(data[CONF_TIMES]) and CONF_TIMES not in errors:
+        errors[CONF_TIMES if days else CONF_DAYS] = "schedule_incomplete"
+
     if data[CONF_SWITCH_MODE] not in SWITCH_MODES:
         errors[CONF_SWITCH_MODE] = "invalid_choice"
     if data[CONF_UNIT] not in UNITS:

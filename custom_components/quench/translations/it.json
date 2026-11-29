@@ -105,6 +105,7 @@
           "area_disabled": "Area disattivata",
           "rain_recent": "Pioggia nelle ultime 24 ore",
           "rain_forecast": "Pioggia prevista",
+          "skip_next": "Salto richiesto a mano",
           "covered": "Fabbisogno già coperto",
           "below_min": "Sotto la durata minima",
           "no_data": "Dati insufficienti"
@@ -119,9 +120,35 @@
           "area_disabled": "Area disattivata",
           "rain_recent": "Pioggia nelle ultime 24 ore",
           "rain_forecast": "Pioggia prevista",
+          "skip_next": "Salto richiesto a mano",
           "covered": "Fabbisogno già coperto",
           "below_min": "Sotto la durata minima",
           "no_data": "Dati insufficienti"
+        }
+      },
+      "last_skip": {
+        "name": "Ultimo salto",
+        "state": {
+          "run": "Irrigherebbe",
+          "disabled": "Irrigazione automatica spenta",
+          "paused": "In pausa",
+          "area_disabled": "Area disattivata",
+          "rain_recent": "Pioggia nelle ultime 24 ore",
+          "rain_forecast": "Pioggia prevista",
+          "skip_next": "Salto richiesto a mano",
+          "covered": "Fabbisogno già coperto",
+          "below_min": "Sotto la durata minima",
+          "no_data": "Dati insufficienti"
+        }
+      },
+      "next_scheduled": {
+        "name": "Prossimo run in programma"
+      },
+      "mode": {
+        "name": "Modalità",
+        "state": {
+          "shadow": "Ombra",
+          "active": "Attiva"
         }
       }
     },
@@ -144,7 +171,55 @@
     "button": {
       "manual_start": {
         "name": "Avvio manuale"
+      },
+      "skip_next": {
+        "name": "Salta il prossimo run"
       }
+    }
+  },
+  "services": {
+    "start_area": {
+      "name": "Avvia area",
+      "description": "Avvia un run sull'area. In modalità ombra è una prova a vuoto.",
+      "fields": {
+        "area": {
+          "name": "Area",
+          "description": "Il dispositivo dell'area Quench."
+        },
+        "duration": {
+          "name": "Durata",
+          "description": "Minuti. Se manca vale la durata manuale dell'area. Mai oltre la durata massima."
+        }
+      }
+    },
+    "skip_next": {
+      "name": "Salta il prossimo run",
+      "description": "Il prossimo run in programma dell'area non parte.",
+      "fields": {
+        "area": {
+          "name": "Area",
+          "description": "Il dispositivo dell'area Quench."
+        }
+      }
+    },
+    "stop_all": {
+      "name": "Ferma tutto",
+      "description": "Interrompe il run in corso e svuota la coda, in tutti gli impianti."
+    },
+    "pause": {
+      "name": "Pausa",
+      "description": "Sospende l'irrigazione automatica per il numero di giorni indicato. 0 la riprende.",
+      "fields": {
+        "days": {
+          "name": "Giorni",
+          "description": "Sospende l'irrigazione automatica per il numero di giorni indicato. 0 la riprende."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_area": {
+      "message": "Area Quench non trovata: {area}"
     }
   }
 }

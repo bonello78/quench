@@ -1,8 +1,11 @@
-"""Motore di Quench: stato, osservazione e calcoli.
+"""Motore di Quench: stato, osservazione, calcoli e programma.
 
-Modalità ombra: Quench non accende né spegne mai uno switch. Osserva gli switch
-delle aree (comandati da altri, es. Node-RED), conta l'acqua data, tiene il
-bilancio settimanale e calcola cosa farebbe lui al posto loro.
+Ogni area ha una modalità:
+- ombra: Quench non tocca gli switch. Li osserva (comandati da altri, es.
+  Node-RED), conta l'acqua data e, agli orari del programma, registra cosa
+  avrebbe fatto;
+- attiva: agli orari del programma Quench decide e irriga lui, tramite
+  l'Executor (coda, serie o parallelo, sicurezze).
 """
 
 from __future__ import annotations
@@ -18,18 +21,21 @@ from homeassistant.core import Event, EventStateChangedData, HomeAssistant, call
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
     async_track_state_change_event,
+    async_track_time_change,
     async_track_time_interval,
 )
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import calc
+from . import calc, schedule
 from .const import (
     CONF_AREA_TABLE,
     CONF_BASE_VALUE,
+    CONF_DAYS,
     CONF_FLOW_RATE,
     CONF_MAX_DURATION,
     CONF_MIN_DURATION,
+    CONF_MODE,
     CONF_RAIN_24H_SENSOR,
     CONF_RAIN_SENSOR,
     CONF_RAIN_SKIP,
@@ -40,6 +46,7 @@ from .const import (
     CONF_TEMP_REFERENCE,
     CONF_TEMP_SENSOR,
     CONF_TEMP_TABLE,
+    CONF_TIMES,
     CONF_UNIT,
     CONF_WEATHER,
     DEFAULT_MANUAL_DURATION,
@@ -48,6 +55,12 @@ from .const import (
     DEFAULT_RAIN_SKIP,
     DOMAIN,
     EVAL_INTERVAL_MIN,
+    EVENT_SHADOW_RUN,
+    EVENT_SKIPPED,
+    MODE_ACTIVE,
+    MODE_SHADOW,
+    REASON_RUN,
+    REASON_SKIP_NEXT,
     SIGNAL_UPDATE,
     STATE_DISABLED,
     STATE_IDLE,
@@ -60,6 +73,7 @@ from .const import (
     TEMP_REFRESH_MIN,
     UNIT_MM,
 )
+from .executor import Executor, Job
 from .table import lookup, parse_table
 
 _LOGGER = logging.getLogger(__name__)
@@ -104,6 +118,12 @@ class AreaState:
     # Cosa avrebbe fatto Quench quando è partito l'ultimo run reale.
     compare_minutes: float | None = None
     compare_reason: str | None = None
+    # Programma
+    skip_next: bool = False
+    last_skip_reason: str | None = None
+    last_skip_at: str | None = None
+    last_shadow_at: str | None = None  # ultimo run "a vuoto" in modalità ombra
+    last_shadow_minutes: float | None = None
 
     @classmethod
     def from_dict(cls, raw: dict[str, Any]) -> AreaState:
@@ -162,6 +182,7 @@ class QuenchRuntime:
         )
         self.signal = SIGNAL_UPDATE.format(entry_id=entry.entry_id)
         self._switch_area: dict[str, str] = {}
+        self.executor = Executor(hass, self)
 
     # ------------------------------------------------------------ config
 
@@ -179,6 +200,18 @@ class QuenchRuntime:
 
     def area_state(self, subentry_id: str) -> AreaState:
         return self.state.areas.setdefault(subentry_id, AreaState())
+
+    def mode_of(self, subentry_id: str) -> str:
+        sub = self.areas.get(subentry_id)
+        return sub.data.get(CONF_MODE, MODE_SHADOW) if sub else MODE_SHADOW
+
+    def next_run(self, subentry_id: str) -> datetime | None:
+        sub = self.areas.get(subentry_id)
+        if sub is None:
+            return None
+        return schedule.next_run(
+            sub.data.get(CONF_DAYS, []), sub.data.get(CONF_TIMES, []), dt_util.now()
+        )
 
     def live_for(self, subentry_id: str) -> AreaLive:
         return self.area_live.setdefault(subentry_id, AreaLive())
@@ -210,7 +243,7 @@ class QuenchRuntime:
             return STATE_DISABLED
         if self.pause_days_left > 0:
             return STATE_PAUSED
-        if any(live.running for live in self.area_live.values()):
+        if self.executor.current or any(live.running for live in self.area_live.values()):
             return STATE_RUNNING
         return STATE_IDLE
 
@@ -253,6 +286,22 @@ class QuenchRuntime:
         unsub(async_track_time_interval(
             self.hass, self._on_refresh, timedelta(minutes=TEMP_REFRESH_MIN)
         ))
+        unsub(async_track_time_change(self.hass, self._on_minute, second=0))
+
+        # Sicurezza dopo un riavvio: nelle aree attive nessuno switch resta acceso
+        # senza un run di Quench che lo governi.
+        for sub_id, sub in self.areas.items():
+            if self.mode_of(sub_id) != MODE_ACTIVE:
+                continue
+            accesi = [
+                s for s in sub.data.get(CONF_SWITCHES, [])
+                if (st := self.hass.states.get(s)) and st.state == STATE_ON
+            ]
+            if accesi:
+                _LOGGER.warning("Quench: spengo %s, accesi all'avvio senza un run", accesi)
+                self.hass.async_create_task(
+                    self.hass.services.async_call("switch", "turn_off", {"entity_id": accesi})
+                )
 
         await self.async_refresh_inputs()
 
@@ -343,6 +392,10 @@ class QuenchRuntime:
         area = self.area_state(sub_id)
         now = dt_util.utcnow()
         was_on = old is not None and old.state == STATE_ON
+
+        if new.state == STATE_UNAVAILABLE and self.executor.is_running(sub_id):
+            _LOGGER.warning("Quench: %s non disponibile, interrompo il run", switch)
+            self.executor.abort_current()
 
         if new.state == STATE_ON and not was_on:
             if not live.starts:
@@ -484,6 +537,14 @@ class QuenchRuntime:
         state = self.hass.states.get(self.plant_config.get(CONF_TEMP_SENSOR, ""))
         return _float(state.state) if state else None
 
+    @staticmethod
+    def _runs_per_week(data: dict[str, Any]) -> int | None:
+        # Con un programma le erogazioni si contano da lì, come faceva Node-RED.
+        planned = schedule.runs_per_week(data.get(CONF_DAYS, []), data.get(CONF_TIMES, []))
+        if planned:
+            return planned
+        return int(data[CONF_RUNS_PER_WEEK]) if data.get(CONF_RUNS_PER_WEEK) else None
+
     @callback
     def _evaluate(self) -> None:
         cfg = self.plant_config
@@ -528,7 +589,7 @@ class QuenchRuntime:
                 rain_skip_threshold=cfg.get(CONF_RAIN_SKIP, DEFAULT_RAIN_SKIP),
                 residual=bal.residual,
                 need=bal.need,
-                runs_per_week=int(data[CONF_RUNS_PER_WEEK]) if data.get(CONF_RUNS_PER_WEEK) else None,
+                runs_per_week=self._runs_per_week(data),
                 rain_recent=rain_recent,
                 unit=unit,
                 rate=rate,
@@ -539,24 +600,81 @@ class QuenchRuntime:
 
     # ------------------------------------------------------------ azioni
 
-    async def async_manual_start(self, subentry_id: str) -> None:
-        """Modalità ombra: registra la richiesta, non apre valvole."""
+    # ------------------------------------------------------------ programma
+
+    async def _on_minute(self, now: datetime) -> None:
+        local = dt_util.as_local(now)
+        for sub_id, sub in self.areas.items():
+            if schedule.is_due(sub.data.get(CONF_DAYS, []), sub.data.get(CONF_TIMES, []), local):
+                self.async_scheduled_run(sub_id)
+
+    @callback
+    def async_scheduled_run(self, sub_id: str) -> None:
+        """È l'ora di un run in programma: decide e, se attiva, irriga."""
+        sub = self.areas[sub_id]
+        area = self.area_state(sub_id)
+        self._roll_week()
+        self._evaluate()
+        live = self.live_for(sub_id)
+
+        if area.skip_next:
+            area.skip_next = False
+            self._record_skip(sub_id, REASON_SKIP_NEXT)
+        elif live.reason != REASON_RUN:
+            self._record_skip(sub_id, live.reason)
+        elif self.mode_of(sub_id) == MODE_ACTIVE:
+            self.executor.enqueue(Job(sub_id, live.minutes, "scheduled"))
+        else:
+            area.last_shadow_at = dt_util.utcnow().isoformat()
+            area.last_shadow_minutes = live.minutes
+            self.hass.bus.async_fire(
+                EVENT_SHADOW_RUN,
+                {"entry_id": self.entry.entry_id, "area": sub.title, "minutes": live.minutes},
+            )
+            _LOGGER.info("Quench (ombra): %s irrigherebbe %s min", sub.title, live.minutes)
+        self.async_changed()
+
+    def _record_skip(self, sub_id: str, reason: str | None) -> None:
+        area = self.area_state(sub_id)
+        area.last_skip_reason = reason
+        area.last_skip_at = dt_util.utcnow().isoformat()
+        self.hass.bus.async_fire(
+            EVENT_SKIPPED,
+            {"entry_id": self.entry.entry_id, "area": self.areas[sub_id].title, "reason": reason},
+        )
+
+    # ------------------------------------------------------------ azioni
+
+    async def async_start_area(self, subentry_id: str, minutes: float | None, source: str) -> None:
+        """Avvio a mano o da servizio. In ombra è una prova a vuoto."""
         sub = self.areas[subentry_id]
         area = self.area_state(subentry_id)
+        max_minutes = sub.data.get(CONF_MAX_DURATION, DEFAULT_MAX_DURATION)
+        minutes = min(float(minutes or area.manual_duration), max_minutes)
+        if self.mode_of(subentry_id) == MODE_ACTIVE:
+            self.executor.enqueue(Job(subentry_id, minutes, source))
+            return
         _LOGGER.warning(
-            "Quench (modalità ombra): avvio manuale '%s' per %s min su %s. "
-            "Nessuno switch è stato acceso",
-            sub.title, area.manual_duration, ", ".join(sub.data.get(CONF_SWITCHES, [])),
+            "Quench (modalità ombra): avvio di '%s' per %s min su %s. Nessuno switch acceso",
+            sub.title, minutes, ", ".join(sub.data.get(CONF_SWITCHES, [])),
         )
         self.hass.bus.async_fire(
             f"{DOMAIN}_dry_run",
             {
                 "entry_id": self.entry.entry_id,
                 "area": sub.title,
-                "duration_min": area.manual_duration,
+                "duration_min": minutes,
                 "switches": sub.data.get(CONF_SWITCHES, []),
             },
         )
+
+    async def async_manual_start(self, subentry_id: str) -> None:
+        await self.async_start_area(subentry_id, None, "manual")
+
+    @callback
+    def async_skip_next(self, subentry_id: str) -> None:
+        self.area_state(subentry_id).skip_next = True
+        self.async_changed()
 
     def unit_of(self, subentry_id: str) -> str:
         return self.areas[subentry_id].data.get(CONF_UNIT, UNIT_MM)

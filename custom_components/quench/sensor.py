@@ -23,8 +23,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
+from homeassistant.const import EntityCategory
+
 from . import QuenchConfigEntry
 from .const import (
+    AREA_MODES,
     REASONS,
     STATE_DISABLED,
     STATE_IDLE,
@@ -98,6 +101,17 @@ PLANT_SENSORS: tuple[PlantSensorDescription, ...] = (
 class PlantSensor(PlantEntity, SensorEntity):
     entity_description: PlantSensorDescription
 
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        if self.entity_description.key != "status":
+            return None
+        ex = self.runtime.executor
+        title = lambda j: self.runtime.areas[j.area_id].title if j.area_id in self.runtime.areas else j.area_id
+        return {
+            "running": title(ex.current) if ex.current else None,
+            "queue": [title(j) for j in ex.queue],
+        }
+
     def __init__(self, runtime: QuenchRuntime, description: PlantSensorDescription) -> None:
         super().__init__(runtime, description.key)
         self.entity_description = description
@@ -160,6 +174,32 @@ AREA_SENSORS: tuple[AreaSensorDescription, ...] = (
         device_class=SensorDeviceClass.ENUM,
         options=REASONS,
         value_fn=lambda r, s: r.live_for(s).reason,
+    ),
+    AreaSensorDescription(
+        key="next_scheduled",
+        translation_key="next_scheduled",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda r, s: r.next_run(s),
+        attrs_fn=lambda r, s: {
+            "skip_next": r.area_state(s).skip_next,
+            "mode": r.mode_of(s),
+        },
+    ),
+    AreaSensorDescription(
+        key="last_skip",
+        translation_key="last_skip",
+        device_class=SensorDeviceClass.ENUM,
+        options=REASONS,
+        value_fn=lambda r, s: r.area_state(s).last_skip_reason,
+        attrs_fn=lambda r, s: {"at": r.area_state(s).last_skip_at},
+    ),
+    AreaSensorDescription(
+        key="mode",
+        translation_key="mode",
+        device_class=SensorDeviceClass.ENUM,
+        options=AREA_MODES,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda r, s: r.mode_of(s),
     ),
     AreaSensorDescription(
         key="last_run",

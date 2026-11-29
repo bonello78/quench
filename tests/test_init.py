@@ -35,7 +35,7 @@ async def test_admin_api_full_cycle(ready, hass: HomeAssistant):
     q = ready
     reg = er.async_get(hass)
     ents = [e for e in reg.entities.values() if e.config_entry_id == q.entry.entry_id]
-    assert len(ents) == 7 + 13
+    assert len(ents) == 7 + 17
     assert q.entry.options["temperature_table"] == "10: 0\n18: 10\n24: 20"
 
     # Stesso switch in un'altra area: errore per campo.
@@ -55,7 +55,7 @@ async def test_admin_api_full_cycle(ready, hass: HomeAssistant):
     assert res["result"]["success"]
     sub_id = res["result"]["subentry_id"]
     ents = [e for e in reg.entities.values() if e.config_entry_id == q.entry.entry_id]
-    assert len(ents) == 7 + 13 * 2
+    assert len(ents) == 7 + 17 * 2
 
     # Modifica: rinomina e cambia erogazioni.
     res = await q.area(
@@ -71,7 +71,7 @@ async def test_admin_api_full_cycle(ready, hass: HomeAssistant):
     res = await q.call(type="quench/delete_area", entry_id=q.entry.entry_id, subentry_id=sub_id)
     assert res["result"]["success"] and sub_id not in q.entry.subentries
     ents = [e for e in reg.entities.values() if e.config_entry_id == q.entry.entry_id]
-    assert len(ents) == 7 + 13
+    assert len(ents) == 7 + 17
 
     # Impianto: errori per campo e rinomina.
     res = await q.plant({"temperature_table": "x"})

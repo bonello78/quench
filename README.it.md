@@ -39,13 +39,37 @@ Copia `custom_components/quench` in `/config/custom_components/` e riavvia.
      delle ultime 24 ore, entità meteo, soglia pioggia, output della tabella
      (mm a settimana, minuti al giorno, moltiplicatore) e tabella delle
      temperature, modificabile riga per riga con l'anteprima del valore di oggi
-   - **Aree:** aggiungi, rinomina, elimina; switch (ognuno in una sola area, in
+   - **Aree:** aggiungi, rinomina, elimina; modalità (ombra o attiva);
+     programma (giorni e orari di partenza); switch (ognuno in una sola area, in
      serie o in parallelo), unità (mm o minuti), portata, erogazioni a
      settimana, durata minima e massima, tabella propria facoltativa che dà
      direttamente il fabbisogno settimanale dell'area
 
 La tabella si legge a gradini: vale la riga con la soglia più alta che non
 supera la temperatura. Sotto la prima soglia il valore è 0.
+
+## Ombra e attiva
+
+Ogni area parte in modalità **ombra**: Quench non tocca i suoi switch, li
+osserva, conta l'acqua e agli orari del programma registra cosa avrebbe dato.
+Quando ti fidi, passa l'area in **attiva**: agli orari del programma Quench
+decide e irriga, un'area alla volta.
+
+In attiva gli switch si spengono sempre a fine run, dopo un errore o dopo
+`quench.stop_all`; uno switch che diventa non disponibile ferma il run; dopo un
+riavvio gli switch delle aree attive trovati accesi vengono spenti.
+
+## Servizi
+
+| Servizio | Cosa fa |
+|---|---|
+| `quench.start_area` | Avvia subito un'area (dispositivo dell'area, minuti facoltativi). In ombra è una prova a vuoto |
+| `quench.skip_next` | Il prossimo run in programma dell'area non parte |
+| `quench.stop_all` | Ferma il run in corso e svuota la coda |
+| `quench.pause` | Sospende l'irrigazione automatica per N giorni, 0 la riprende |
+
+Eventi: `quench_run_started`, `quench_run_finished`, `quench_skipped`,
+`quench_shadow_run`, `quench_run_observed`.
 
 ## Come decide
 

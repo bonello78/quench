@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "quench"
 PLATFORMS = ["sensor", "switch", "number", "button"]
-VERSION = "0.3.1"
+VERSION = "0.4.0"
 
 SUBENTRY_AREA = "area"
 
@@ -37,7 +37,15 @@ CONF_SWITCH_MODE = "switch_mode"
 CONF_MAX_DURATION = "max_duration"  # minuti
 CONF_MIN_DURATION = "min_duration"  # minuti
 CONF_AREA_TABLE = "area_table"  # tabella propria: fabbisogno settimanale nell'unità dell'area
+CONF_MODE = "mode"  # ombra o attiva
+CONF_DAYS = "days"  # programma: giorni della settimana
+CONF_TIMES = "times"  # programma: orari HH:MM
 CONF_RUNS_PER_WEEK = "runs_per_week"  # erogazioni a settimana: dose = fabbisogno / erogazioni
+
+MODE_SHADOW = "shadow"
+MODE_ACTIVE = "active"
+AREA_MODES = [MODE_SHADOW, MODE_ACTIVE]
+WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
 UNIT_MM = "mm"
 UNIT_MIN = "min"
@@ -65,6 +73,7 @@ REASON_RAIN_RECENT = "rain_recent"
 REASON_COVERED = "covered"
 REASON_BELOW_MIN = "below_min"
 REASON_NO_DATA = "no_data"
+REASON_SKIP_NEXT = "skip_next"  # salto chiesto a mano per il prossimo run
 REASONS = [
     REASON_RUN,
     REASON_DISABLED,
@@ -75,6 +84,7 @@ REASONS = [
     REASON_COVERED,
     REASON_BELOW_MIN,
     REASON_NO_DATA,
+    REASON_SKIP_NEXT,
 ]
 
 # --- Intervalli ---
@@ -83,6 +93,15 @@ TEMP_REFRESH_MIN = 60
 
 # --- Frontend ---
 STRATEGY_URL = "/quench_static/quench-strategy.js"
+
+# --- Esecuzione ---
+SAFETY_MARGIN_MIN = 2  # oltre la durata prevista lo switch viene spento comunque
+
+# --- Eventi ---
+EVENT_RUN_STARTED = f"{DOMAIN}_run_started"
+EVENT_RUN_FINISHED = f"{DOMAIN}_run_finished"
+EVENT_SKIPPED = f"{DOMAIN}_skipped"
+EVENT_SHADOW_RUN = f"{DOMAIN}_shadow_run"
 
 # --- Persistenza ---
 STORAGE_VERSION = 1
