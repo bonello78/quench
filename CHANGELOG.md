@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0
+
+Polish before 1.0.
+
+- Icons for every entity, changing with state where it helps (status,
+  decision, mode, switches)
+- Diagnostics download from the integration page
+- Dashboard: buttons and number controls no longer show a meaningless state,
+  shorter English labels so tiles don't truncate
+- README: screenshots and troubleshooting
+
 ## 0.4.1
 
 - Translations: add the area subentry step, so hassfest validation passes again

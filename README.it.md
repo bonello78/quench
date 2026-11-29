@@ -18,6 +18,12 @@ modalità ombra per provarlo senza rischi.
 > settimanale e calcola cosa farebbe lui. Puoi farlo girare accanto al tuo
 > impianto attuale e confrontare prima di affidargli le valvole.
 
+## Schermate
+
+| Indicatori | Statistiche | Admin |
+|---|---|---|
+| ![Indicatori](docs/screenshots/indicators.png) | ![Statistiche](docs/screenshots/statistics.png) | ![Admin](docs/screenshots/admin.png) |
+
 ## Installazione
 
 ### HACS
@@ -116,6 +122,15 @@ grezza**, e sostituisci tutto con:
 strategy:
   type: custom:quench
 ```
+
+## Problemi
+
+- **Diagnostica:** Impostazioni → Dispositivi e servizi → Quench → tre puntini
+  → *Scarica diagnostica*. Allega il file alle segnalazioni.
+- **Log di debug:** stesso menu → *Abilita il log di debug*, riproduci il
+  problema, poi disabilitalo.
+- **La dashboard non cambia dopo un aggiornamento:** ricarica forzata del
+  browser, oppure nell'app *Impostazioni → Reimposta la cache del frontend*.
 
 ## Licenza
 

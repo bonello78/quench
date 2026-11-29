@@ -13,7 +13,7 @@
  * Solo card native, più la card di configurazione custom:quench-admin-card.
  */
 
-const VERSION = "0.4.1";
+const VERSION = "0.9.0";
 
 /* ------------------------------------------------------------------ testi */
 
@@ -148,14 +148,14 @@ const LABELS = {
     status: "Status",
     master: "Automatic irrigation",
     pause: "Pause",
-    refTemp: "Reference temperature",
+    refTemp: "Reference temp.",
     tableValue: "Table value",
-    rainWeek: "Rain this week",
+    rainWeek: "Rain",
     rainForecast: "Rain forecast",
     coverage: "Need covered",
-    irrigated: "Watered this week",
-    need: "Weekly need",
-    residual: "Still missing",
+    irrigated: "Watered",
+    need: "Need",
+    residual: "Missing",
     lastRun: "Last watering",
     nextRun: "Quench run",
     decision: "Decision",
@@ -313,7 +313,7 @@ function plantIndicators(p, L) {
       ...tile(e.table_value, L.tableValue, half),
       ...tile(e.rain_week, L.rainWeek, half),
       ...tile(e.rain_forecast, L.rainForecast, half),
-      ...tile(e.pause_days, L.pause, { features: [{ type: "numeric-input", style: "buttons" }] }),
+      ...tile(e.pause_days, L.pause, { hide_state: true, features: [{ type: "numeric-input", style: "buttons" }] }),
     ],
   };
 }
@@ -325,27 +325,27 @@ function areaIndicators(a, plant, L) {
     cards: [
       { type: "heading", heading: a.name, heading_style: "title", icon: "mdi:sprinkler-variant" },
       ...tile(e.coverage, L.coverage, { color: "green", features: [{ type: "bar-gauge" }], features_position: "inline" }),
-      ...tile(e.week_total, L.irrigated, { ...third, color: "teal", icon: "mdi:sprinkler" }),
+      ...tile(e.week_total, L.irrigated, { ...third, color: "teal" }),
       ...tile(plant.e.rain_week, L.rainWeek, { ...third, color: "cyan" }),
-      ...tile(e.need, L.need, { ...third, icon: "mdi:bullseye-arrow" }),
-      ...tile(e.last_run, L.lastRun, { ...half, icon: "mdi:history" }),
+      ...tile(e.need, L.need, { ...third }),
+      ...tile(e.last_run, L.lastRun, { ...half }),
       ...tile(e.residual, L.residual, half),
-      ...tile(e.next_run, L.nextRun, { ...half, icon: "mdi:calendar-clock", color: "blue" }),
-      ...tile(e.decision, L.decision, { ...half, icon: "mdi:head-cog-outline", color: "amber" }),
-      ...tile(e.next_scheduled, L.nextScheduled, { ...half, icon: "mdi:calendar-clock" }),
-      ...tile(e.last_skip, L.lastSkip, { ...half, icon: "mdi:skip-next", color: "amber" }),
+      ...tile(e.next_run, L.nextRun, { ...half, color: "blue" }),
+      ...tile(e.decision, L.decision, { ...half, color: "amber" }),
+      ...tile(e.next_scheduled, L.nextScheduled, { ...half }),
+      ...tile(e.last_skip, L.lastSkip, { ...half, color: "amber" }),
       ...tile(e.area_enabled, L.enabled, half),
       ...tile(e.manual_start, L.manualStart, {
         ...half,
-        icon: "mdi:play-circle-outline",
+        hide_state: true,
         tap_action: { action: "perform-action", perform_action: "button.press", target: { entity_id: e.manual_start } },
       }),
       ...tile(e.skip_next, L.skipNext, {
         ...half,
-        icon: "mdi:skip-next-circle-outline",
+        hide_state: true,
         tap_action: { action: "perform-action", perform_action: "button.press", target: { entity_id: e.skip_next } },
       }),
-      ...tile(e.manual_duration, L.manualDuration, { ...half, features: [{ type: "numeric-input", style: "buttons" }] }),
+      ...tile(e.manual_duration, L.manualDuration, { ...half, hide_state: true, features: [{ type: "numeric-input", style: "buttons" }] }),
     ],
   };
 }

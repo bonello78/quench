@@ -16,6 +16,12 @@ temperature. Multi-zone, own schedule and valves, shadow mode to test safely.
 > balance and works out what it would do instead. You can run it next to
 > your current setup and compare before trusting it with the valves.
 
+## Screenshots
+
+| Indicators | Statistics | Admin |
+|---|---|---|
+| ![Indicators](docs/screenshots/indicators.png) | ![Statistics](docs/screenshots/statistics.png) | ![Admin](docs/screenshots/admin.png) |
+
 ## Installation
 
 ### HACS
@@ -119,8 +125,16 @@ strategy:
 - [x] 0.2 — shadow mode, water balance, rain, decision, dashboard strategy
 - [x] 0.3 — dashboard with Indicators, Statistics and Admin views; setup moved out of the config flow
 - [x] 0.4 — schedule, active mode (queue, series/parallel, safety), services, events
-- [ ] 0.9 — polish: diagnostics, screenshots, docs
+- [x] 0.9 — polish: icons, diagnostics, screenshots, docs
 - [ ] 1.0 — Marketplace catalog listing
+
+## Troubleshooting
+
+- **Diagnostics:** Settings → Devices & services → Quench → three dots →
+  *Download diagnostics*. Attach the file to issues.
+- **Debug log:** same menu → *Enable debug logging*, reproduce, then disable.
+- **Dashboard not updating after an upgrade:** hard-reload the browser, or in
+  the app use *Settings → Reset frontend cache*.
 
 ## License
 

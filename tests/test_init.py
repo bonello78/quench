@@ -118,3 +118,12 @@ async def test_devices_hierarchy(ready, hass: HomeAssistant):
     area = reg.async_get_device(identifiers={(DOMAIN, sub_id)})
     assert plant.model == "Impianto" and area.name == "Prato"
     assert area.via_device_id == plant.id
+
+
+async def test_diagnostics(ready, hass: HomeAssistant):
+    from custom_components.quench.diagnostics import async_get_config_entry_diagnostics
+
+    diag = await async_get_config_entry_diagnostics(hass, ready.entry)
+    assert diag["version"] and diag["plant"]["options"]["table_output"] == "mm_week"
+    area = next(iter(diag["areas"].values()))
+    assert area["title"] == "Prato" and "live" in area and diag["executor"]["queue"] == []

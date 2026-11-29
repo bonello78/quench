@@ -1,0 +1,63 @@
+{
+  "entity": {
+    "sensor": {
+      "status": {
+        "default": "mdi:sprinkler-variant",
+        "state": {
+          "running": "mdi:sprinkler",
+          "paused": "mdi:pause-circle-outline",
+          "disabled": "mdi:water-off-outline"
+        }
+      },
+      "ref_temperature": { "default": "mdi:thermometer" },
+      "table_value": { "default": "mdi:table-arrow-right" },
+      "rain_week": { "default": "mdi:weather-pouring" },
+      "rain_forecast": { "default": "mdi:weather-rainy" },
+      "week_total": { "default": "mdi:sprinkler" },
+      "need": { "default": "mdi:bullseye-arrow" },
+      "residual": { "default": "mdi:water-minus-outline" },
+      "coverage": { "default": "mdi:water-percent" },
+      "next_run": { "default": "mdi:timer-outline" },
+      "decision": {
+        "default": "mdi:head-cog-outline",
+        "state": {
+          "run": "mdi:water-check-outline",
+          "covered": "mdi:check-circle-outline",
+          "rain_forecast": "mdi:weather-rainy",
+          "rain_recent": "mdi:weather-pouring",
+          "paused": "mdi:pause-circle-outline",
+          "disabled": "mdi:water-off-outline",
+          "area_disabled": "mdi:water-off-outline"
+        }
+      },
+      "next_scheduled": { "default": "mdi:calendar-clock" },
+      "last_skip": { "default": "mdi:skip-next" },
+      "mode": {
+        "default": "mdi:eye-outline",
+        "state": { "active": "mdi:play-network-outline" }
+      },
+      "last_run": { "default": "mdi:history" },
+      "last_run_minutes": { "default": "mdi:timer-sand" },
+      "compare_minutes": { "default": "mdi:compare-horizontal" },
+      "compare_reason": { "default": "mdi:head-question-outline" }
+    },
+    "switch": {
+      "master": { "default": "mdi:sprinkler-variant", "state": { "off": "mdi:water-off-outline" } },
+      "area_enabled": { "default": "mdi:check-circle-outline", "state": { "off": "mdi:close-circle-outline" } }
+    },
+    "number": {
+      "pause_days": { "default": "mdi:pause-circle-outline" },
+      "manual_duration": { "default": "mdi:timer-cog-outline" }
+    },
+    "button": {
+      "manual_start": { "default": "mdi:play-circle-outline" },
+      "skip_next": { "default": "mdi:skip-next-circle-outline" }
+    }
+  },
+  "services": {
+    "start_area": { "service": "mdi:play-circle-outline" },
+    "skip_next": { "service": "mdi:skip-next-circle-outline" },
+    "stop_all": { "service": "mdi:stop-circle-outline" },
+    "pause": { "service": "mdi:pause-circle-outline" }
+  }
+}
