@@ -289,6 +289,7 @@ def build(lang: str) -> dict:
             "area": {
                 "entry_type": t["area_title"],
                 "initiate_flow": {"user": t["add_area"]},
+                "step": {"user": {"title": t["add_area"], "description": t["use_dashboard"]}},
                 "abort": {"use_dashboard": t["use_dashboard"]},
             }
         },

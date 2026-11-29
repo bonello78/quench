@@ -16,6 +16,12 @@
       "initiate_flow": {
         "user": "Add area"
       },
+      "step": {
+        "user": {
+          "title": "Add area",
+          "description": "Areas are added and edited from the Admin view of the Quench dashboard."
+        }
+      },
       "abort": {
         "use_dashboard": "Areas are added and edited from the Admin view of the Quench dashboard."
       }

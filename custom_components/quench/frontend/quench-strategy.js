@@ -13,7 +13,7 @@
  * Solo card native, più la card di configurazione custom:quench-admin-card.
  */
 
-const VERSION = "0.4.0";
+const VERSION = "0.4.1";
 
 /* ------------------------------------------------------------------ testi */
 

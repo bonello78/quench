@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Translations: add the area subentry step, so hassfest validation passes again
+
 ## 0.4.0
 
 Quench can water on its own.
