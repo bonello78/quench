@@ -16,6 +16,8 @@ TABLE_HELP = {
 T = {
     "it": {
         "plant_title": "Impianto di irrigazione",
+        "setup_desc": "Dai un nome all'impianto. Sensori, tabella e aree si configurano poi dalla vista Admin della dashboard Quench.",
+        "use_dashboard": "Le aree si aggiungono e si modificano dalla vista Admin della dashboard Quench.",
         "name": "Nome",
         "temp": "Sensore temperatura esterna",
         "rain": "Sensore pioggia giornaliera",
@@ -103,6 +105,8 @@ T = {
     },
     "en": {
         "plant_title": "Irrigation system",
+        "setup_desc": "Name the system. Sensors, table and areas are set up afterwards from the Admin view of the Quench dashboard.",
+        "use_dashboard": "Areas are added and edited from the Admin view of the Quench dashboard.",
         "name": "Name",
         "temp": "Outdoor temperature sensor",
         "rain": "Daily rain sensor",
@@ -234,32 +238,16 @@ def build(lang: str) -> dict:
             "step": {
                 "user": {
                     "title": t["plant_title"],
-                    "data": {"name": t["name"], **plant_fields},
-                    "data_description": plant_desc,
+                    "description": t["setup_desc"],
+                    "data": {"name": t["name"]},
                 }
             },
-            "error": {e: t[f"err_{e}"] for e in ERRORS},
-        },
-        "options": {
-            "step": {
-                "init": {
-                    "title": t["options_title"],
-                    "data": plant_fields,
-                    "data_description": plant_desc,
-                }
-            },
-            "error": {e: t[f"err_{e}"] for e in ERRORS},
         },
         "config_subentries": {
             "area": {
                 "entry_type": t["area_title"],
                 "initiate_flow": {"user": t["add_area"]},
-                "step": {
-                    "user": {"title": t["add_area"], **area_step},
-                    "reconfigure": {"title": t["reconf_area"], **area_step},
-                },
-                "error": {e: t[f"err_{e}"] for e in AREA_ERRORS},
-                "abort": {"reconfigure_successful": t["abort_reconf"]},
+                "abort": {"use_dashboard": t["use_dashboard"]},
             }
         },
         "selector": {

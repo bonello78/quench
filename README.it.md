@@ -30,37 +30,22 @@ Copia `custom_components/quench` in `/config/custom_components/` e riavvia.
 
 ## Configurazione
 
-**Impostazioni → Dispositivi e servizi → Aggiungi integrazione → Quench.**
-Poi, dalla pagina dell'integrazione, **Aggiungi area** per ogni zona.
-
-### Impianto
-
-| Campo | Note |
-|---|---|
-| Sensore temperatura esterna | `device_class: temperature` |
-| Sensore pioggia giornaliera | `device_class: precipitation` |
-| Entità meteo | facoltativa, per le previsioni |
-| Pioggia ultime 24 ore | sensore facoltativo, oltre la soglia il run salta |
-| Soglia pioggia | mm (ultime 24 ore o previsti nelle prossime 24) oltre i quali il run salta, 0 spegne il controllo |
-| Temperatura di riferimento | massima di ieri, media 3 giorni, media 7 giorni |
-| Output della tabella | mm a settimana, minuti al giorno, moltiplicatore |
-| Tabella delle temperature | una soglia per riga, es. `24: 20` |
+1. **Impostazioni → Dispositivi e servizi → Aggiungi integrazione → Quench** e
+   dai un nome all'impianto. Lì non serve altro.
+2. Crea la dashboard (sotto) e apri la vista **Admin**. Tutto il resto si
+   configura da lì e si cambia quando vuoi:
+   - **Impianto:** sensore della temperatura e riferimento (massima di ieri,
+     media di 3 o 7 giorni), sensori di pioggia giornaliera, settimanale e
+     delle ultime 24 ore, entità meteo, soglia pioggia, output della tabella
+     (mm a settimana, minuti al giorno, moltiplicatore) e tabella delle
+     temperature, modificabile riga per riga con l'anteprima del valore di oggi
+   - **Aree:** aggiungi, rinomina, elimina; switch (ognuno in una sola area, in
+     serie o in parallelo), unità (mm o minuti), portata, erogazioni a
+     settimana, durata minima e massima, tabella propria facoltativa che dà
+     direttamente il fabbisogno settimanale dell'area
 
 La tabella si legge a gradini: vale la riga con la soglia più alta che non
 supera la temperatura. Sotto la prima soglia il valore è 0.
-
-### Area
-
-- uno o più switch, aperti **in serie** o **in parallelo**
-- tabella delle temperature propria (facoltativa), che dà direttamente il fabbisogno settimanale dell'area
-- erogazioni a settimana (facoltative): ogni run dà fabbisogno / erogazioni, mai più del residuo
-- unità: **mm** o **minuti**
-- portata in mm/h
-- fabbisogno base settimanale (solo con la tabella a moltiplicatore)
-- durata minima e massima di un run
-
-Uno switch può stare in una sola area. La portata è obbligatoria quando l'area
-lavora in mm, oppure quando la tabella dà mm e l'area ragiona in minuti.
 
 ## Come decide
 
@@ -89,21 +74,22 @@ successo davvero. A fine run lancia anche l'evento `quench_run_observed`.
 
 ## Dashboard
 
-Quench include una strategia di dashboard che costruisce le viste a partire
-dalle aree, solo con card native.
+Una sola dashboard con tre viste, costruite dalle aree e aggiornate da sole:
 
-1. **Impostazioni → Dashboard → Aggiungi dashboard → Nuova dashboard da zero.**
-2. Aprila, poi **Modifica → tre puntini → Editor di configurazione grezza**, e
-   sostituisci tutto con:
+| Vista | Per chi | Cosa contiene |
+|---|---|---|
+| **Indicatori** | tutti | stato e controlli dell'impianto, una sezione per area: copertura, irrigato, pioggia, fabbisogno, ultima irrigazione, run e decisione di Quench, avvio manuale |
+| **Statistiche** | tutti | storico di 30 giorni di irrigato e fabbisogno, copertura, temperatura e pioggia; il confronto tra ogni run reale e la decisione di Quench |
+| **Admin** | amministratori | tutta la configurazione |
 
-   ```yaml
-   strategy:
-     type: custom:quench
-   ```
+Per crearla: **Impostazioni → Dashboard → Aggiungi dashboard → Nuova dashboard
+da zero**, aprila, **Modifica → tre puntini → Editor di configurazione
+grezza**, e sostituisci tutto con:
 
-Ottieni una vista **Irrigazione** (impianto più una sezione per area) e una
-vista **Confronto** che mette l'ultimo run reale di ogni area accanto alla
-decisione di Quench. Aggiungi o togli un'area e la dashboard si adegua.
+```yaml
+strategy:
+  type: custom:quench
+```
 
 ## Licenza
 

@@ -3,61 +3,11 @@
     "step": {
       "user": {
         "title": "Irrigation system",
+        "description": "Name the system. Sensors, table and areas are set up afterwards from the Admin view of the Quench dashboard.",
         "data": {
-          "name": "Name",
-          "temperature_sensor": "Outdoor temperature sensor",
-          "rain_sensor": "Daily rain sensor",
-          "rain_24h_sensor": "Rain in the last 24 hours sensor",
-          "rain_week_sensor": "Weekly rain sensor",
-          "weather_entity": "Weather entity (forecast)",
-          "rain_skip_threshold": "Rain threshold to skip the run (mm)",
-          "temperature_reference": "Reference temperature",
-          "table_output": "Table output",
-          "temperature_table": "Temperature table"
-        },
-        "data_description": {
-          "rain_24h_sensor": "Optional. If it reaches the rain threshold, the run is skipped.",
-          "rain_week_sensor": "Optional. When set, the week's rain is read from it instead of being summed from the daily sensor.",
-          "weather_entity": "Optional. Used to skip a run when rain is forecast.",
-          "rain_skip_threshold": "Applies to rain in the last 24 hours and rain forecast for the next 24. 0 turns the check off.",
-          "temperature_table": "One threshold per line, as temperature: value (e.g. 24: 20). The row with the highest threshold not above the temperature applies; below the first one the value is 0."
+          "name": "Name"
         }
       }
-    },
-    "error": {
-      "table_format": "Invalid line: use temperature: value, one per line.",
-      "table_empty": "The table is empty.",
-      "table_duplicate": "The same temperature appears twice."
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Edit system",
-        "data": {
-          "temperature_sensor": "Outdoor temperature sensor",
-          "rain_sensor": "Daily rain sensor",
-          "rain_24h_sensor": "Rain in the last 24 hours sensor",
-          "rain_week_sensor": "Weekly rain sensor",
-          "weather_entity": "Weather entity (forecast)",
-          "rain_skip_threshold": "Rain threshold to skip the run (mm)",
-          "temperature_reference": "Reference temperature",
-          "table_output": "Table output",
-          "temperature_table": "Temperature table"
-        },
-        "data_description": {
-          "rain_24h_sensor": "Optional. If it reaches the rain threshold, the run is skipped.",
-          "rain_week_sensor": "Optional. When set, the week's rain is read from it instead of being summed from the daily sensor.",
-          "weather_entity": "Optional. Used to skip a run when rain is forecast.",
-          "rain_skip_threshold": "Applies to rain in the last 24 hours and rain forecast for the next 24. 0 turns the check off.",
-          "temperature_table": "One threshold per line, as temperature: value (e.g. 24: 20). The row with the highest threshold not above the temperature applies; below the first one the value is 0."
-        }
-      }
-    },
-    "error": {
-      "table_format": "Invalid line: use temperature: value, one per line.",
-      "table_empty": "The table is empty.",
-      "table_duplicate": "The same temperature appears twice."
     }
   },
   "config_subentries": {
@@ -66,62 +16,8 @@
       "initiate_flow": {
         "user": "Add area"
       },
-      "step": {
-        "user": {
-          "title": "Add area",
-          "data": {
-            "name": "Area name",
-            "switches": "Irrigation switches",
-            "switch_mode": "Multiple switches: how they open",
-            "unit": "Unit of measurement",
-            "flow_rate": "Flow rate (mm/h)",
-            "base_value": "Weekly base need",
-            "area_table": "Area's own table",
-            "runs_per_week": "Runs per week",
-            "min_duration": "Minimum run duration",
-            "max_duration": "Maximum run duration (safety)"
-          },
-          "data_description": {
-            "flow_rate": "Required if the area works in mm, or if the table gives mm and the area minutes.",
-            "base_value": "Only with a multiplier table, in the area's unit.",
-            "area_table": "Optional. Same format as the system table, but the value is already the area's weekly need (mm or minutes). When set, it replaces the system table.",
-            "runs_per_week": "Optional. Each run gives need / runs, never more than what's left. Empty: one run gives everything that's left."
-          }
-        },
-        "reconfigure": {
-          "title": "Edit area",
-          "data": {
-            "name": "Area name",
-            "switches": "Irrigation switches",
-            "switch_mode": "Multiple switches: how they open",
-            "unit": "Unit of measurement",
-            "flow_rate": "Flow rate (mm/h)",
-            "base_value": "Weekly base need",
-            "area_table": "Area's own table",
-            "runs_per_week": "Runs per week",
-            "min_duration": "Minimum run duration",
-            "max_duration": "Maximum run duration (safety)"
-          },
-          "data_description": {
-            "flow_rate": "Required if the area works in mm, or if the table gives mm and the area minutes.",
-            "base_value": "Only with a multiplier table, in the area's unit.",
-            "area_table": "Optional. Same format as the system table, but the value is already the area's weekly need (mm or minutes). When set, it replaces the system table.",
-            "runs_per_week": "Optional. Each run gives need / runs, never more than what's left. Empty: one run gives everything that's left."
-          }
-        }
-      },
-      "error": {
-        "table_format": "Invalid line: use temperature: value, one per line.",
-        "table_empty": "The table is empty.",
-        "table_duplicate": "The same temperature appears twice.",
-        "no_switches": "Pick at least one switch.",
-        "switch_in_use": "One of the switches is already used by another area.",
-        "flow_rate_required": "This unit combination needs the flow rate.",
-        "base_value_required": "A multiplier table needs the base need.",
-        "min_over_max": "Minimum duration must be lower than the maximum."
-      },
       "abort": {
-        "reconfigure_successful": "Area updated."
+        "use_dashboard": "Areas are added and edited from the Admin view of the Quench dashboard."
       }
     }
   },

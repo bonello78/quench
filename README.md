@@ -30,44 +30,21 @@ Copy `custom_components/quench` into `/config/custom_components/` and restart.
 
 ## Setup
 
-**Settings → Devices & services → Add integration → Quench.** Then use
-**Add area** on the integration page, once per zone.
-
-### System
-
-| Field | Notes |
-|---|---|
-| Outdoor temperature sensor | `device_class: temperature` |
-| Daily rain sensor | `device_class: precipitation` |
-| Weather entity | optional, for the forecast |
-| Rain in the last 24 hours | optional sensor, skips the run past the threshold |
-| Skip on rain | mm (last 24 h or forecast for the next 24 h) that skip the run, 0 turns it off |
-| Reference temperature | yesterday's max, 3-day mean, 7-day mean |
-| Table output | mm per week, minutes per day, multiplier |
-| Temperature table | one threshold per line, e.g. `24: 20` |
+1. **Settings → Devices & services → Add integration → Quench**, and give the
+   system a name. That's the only step there.
+2. Create the dashboard (below) and open its **Admin** view. Everything else is
+   configured from there and can be changed at any time:
+   - **System:** temperature sensor and reference (yesterday's max, 3 or 7 day
+     mean), daily, weekly and last-24h rain sensors, weather entity, rain
+     threshold, table output (mm per week, minutes per day, multiplier) and the
+     temperature table, edited row by row with a preview of today's value
+   - **Areas:** add, rename, delete; switches (one area each, in series or in
+     parallel), unit (mm or minutes), flow rate, runs per week, minimum and
+     maximum run length, optional own table that gives the area's weekly need
+     directly
 
 The table works in steps: the row with the highest threshold that doesn't
 exceed the temperature wins. Below the first threshold the value is 0.
-
-```text
-10: 0
-18: 10
-24: 20
-30: 30
-```
-
-### Area
-
-- one or more switches, opened **in series** or **in parallel**
-- optional own temperature table, giving the area's weekly need directly
-- optional runs per week: each run gives need / runs, capped at what's left
-- unit: **mm** or **minutes**
-- flow rate in mm/h
-- weekly base need (multiplier table only)
-- minimum and maximum run duration
-
-A switch can belong to one area only. The flow rate is required when the area
-works in mm, or when the table gives mm and the area works in minutes.
 
 ## How it decides
 
@@ -95,28 +72,30 @@ It also fires `quench_run_observed` when the run ends.
 
 ## Dashboard
 
-Quench ships a dashboard strategy that builds the views from your areas,
-using built-in cards only.
+One dashboard, three views, built from your areas and updated on its own:
 
-1. **Settings → Dashboards → Add dashboard → New dashboard from scratch.**
-2. Open it, then **Edit → three dots → Raw configuration editor**, and replace
-   everything with:
+| View | Who | What |
+|---|---|---|
+| **Indicators** | everyone | system status and controls, one section per area: need covered, watered, rain, need, last watering, Quench's run and decision, manual start |
+| **Statistics** | everyone | 30-day history of watered vs need, coverage, temperature and rain; the comparison between each actual run and Quench's call |
+| **Admin** | administrators | the whole configuration |
 
-   ```yaml
-   strategy:
-     type: custom:quench
-   ```
+To create it: **Settings → Dashboards → Add dashboard → New dashboard from
+scratch**, open it, **Edit → three dots → Raw configuration editor**, and
+replace everything with:
 
-You get an **Irrigation** view (system plus one section per area) and a
-**Comparison** view that puts each area's last real run next to Quench's call.
-Add or remove an area and the dashboard follows.
+```yaml
+strategy:
+  type: custom:quench
+```
 
 ## Roadmap
 
 - [x] 0.1 — setup, areas, entities, persistence
 - [x] 0.2 — shadow mode, water balance, rain, decision, dashboard strategy
-- [ ] 0.3 — built-in scheduler, services, events
-- [ ] 0.4 — active mode: queue, series/parallel, safety
+- [x] 0.3 — dashboard with Indicators, Statistics and Admin views; setup moved out of the config flow
+- [ ] 0.4 — built-in scheduler, services, events
+- [ ] 0.5 — active mode: queue, series/parallel, safety
 - [ ] 1.0 — HACS default listing
 
 ## License

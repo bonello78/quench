@@ -3,61 +3,11 @@
     "step": {
       "user": {
         "title": "Impianto di irrigazione",
+        "description": "Dai un nome all'impianto. Sensori, tabella e aree si configurano poi dalla vista Admin della dashboard Quench.",
         "data": {
-          "name": "Nome",
-          "temperature_sensor": "Sensore temperatura esterna",
-          "rain_sensor": "Sensore pioggia giornaliera",
-          "rain_24h_sensor": "Sensore pioggia ultime 24 ore",
-          "rain_week_sensor": "Sensore pioggia settimanale",
-          "weather_entity": "Entità meteo (previsioni)",
-          "rain_skip_threshold": "Soglia pioggia per saltare il run (mm)",
-          "temperature_reference": "Temperatura di riferimento",
-          "table_output": "Output della tabella",
-          "temperature_table": "Tabella delle temperature"
-        },
-        "data_description": {
-          "rain_24h_sensor": "Facoltativo. Se supera la soglia di pioggia, il run salta.",
-          "rain_week_sensor": "Facoltativo. Se c'è, la pioggia della settimana si legge da qui invece di accumularla dal sensore giornaliero.",
-          "weather_entity": "Facoltativa. Serve per saltare il run quando è prevista pioggia.",
-          "rain_skip_threshold": "Vale per la pioggia delle ultime 24 ore e per quella prevista nelle prossime 24. Con 0 il controllo è spento.",
-          "temperature_table": "Una soglia per riga, nel formato temperatura: valore (es. 24: 20). Vale la riga con la soglia più alta non superiore alla temperatura; sotto la prima il valore è 0."
+          "name": "Nome"
         }
       }
-    },
-    "error": {
-      "table_format": "Riga non valida: usa temperatura: valore, una per riga.",
-      "table_empty": "La tabella è vuota.",
-      "table_duplicate": "La stessa temperatura compare due volte."
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Modifica impianto",
-        "data": {
-          "temperature_sensor": "Sensore temperatura esterna",
-          "rain_sensor": "Sensore pioggia giornaliera",
-          "rain_24h_sensor": "Sensore pioggia ultime 24 ore",
-          "rain_week_sensor": "Sensore pioggia settimanale",
-          "weather_entity": "Entità meteo (previsioni)",
-          "rain_skip_threshold": "Soglia pioggia per saltare il run (mm)",
-          "temperature_reference": "Temperatura di riferimento",
-          "table_output": "Output della tabella",
-          "temperature_table": "Tabella delle temperature"
-        },
-        "data_description": {
-          "rain_24h_sensor": "Facoltativo. Se supera la soglia di pioggia, il run salta.",
-          "rain_week_sensor": "Facoltativo. Se c'è, la pioggia della settimana si legge da qui invece di accumularla dal sensore giornaliero.",
-          "weather_entity": "Facoltativa. Serve per saltare il run quando è prevista pioggia.",
-          "rain_skip_threshold": "Vale per la pioggia delle ultime 24 ore e per quella prevista nelle prossime 24. Con 0 il controllo è spento.",
-          "temperature_table": "Una soglia per riga, nel formato temperatura: valore (es. 24: 20). Vale la riga con la soglia più alta non superiore alla temperatura; sotto la prima il valore è 0."
-        }
-      }
-    },
-    "error": {
-      "table_format": "Riga non valida: usa temperatura: valore, una per riga.",
-      "table_empty": "La tabella è vuota.",
-      "table_duplicate": "La stessa temperatura compare due volte."
     }
   },
   "config_subentries": {
@@ -66,62 +16,8 @@
       "initiate_flow": {
         "user": "Aggiungi area"
       },
-      "step": {
-        "user": {
-          "title": "Aggiungi area",
-          "data": {
-            "name": "Nome area",
-            "switches": "Switch di irrigazione",
-            "switch_mode": "Più switch: come si aprono",
-            "unit": "Unità di misura",
-            "flow_rate": "Portata (mm/h)",
-            "base_value": "Fabbisogno base settimanale",
-            "area_table": "Tabella propria dell'area",
-            "runs_per_week": "Erogazioni a settimana",
-            "min_duration": "Durata minima di un run",
-            "max_duration": "Durata massima di un run (sicurezza)"
-          },
-          "data_description": {
-            "flow_rate": "Obbligatoria se l'area lavora in mm, o se la tabella dà mm e l'area minuti.",
-            "base_value": "Solo con tabella a moltiplicatore, nell'unità dell'area.",
-            "area_table": "Facoltativa. Stesso formato della tabella dell'impianto, ma il valore è già il fabbisogno settimanale dell'area (mm o minuti). Se c'è, sostituisce quella dell'impianto.",
-            "runs_per_week": "Facoltativo. Ogni run dà fabbisogno / erogazioni, mai più del residuo. Vuoto: un run dà tutto il residuo."
-          }
-        },
-        "reconfigure": {
-          "title": "Modifica area",
-          "data": {
-            "name": "Nome area",
-            "switches": "Switch di irrigazione",
-            "switch_mode": "Più switch: come si aprono",
-            "unit": "Unità di misura",
-            "flow_rate": "Portata (mm/h)",
-            "base_value": "Fabbisogno base settimanale",
-            "area_table": "Tabella propria dell'area",
-            "runs_per_week": "Erogazioni a settimana",
-            "min_duration": "Durata minima di un run",
-            "max_duration": "Durata massima di un run (sicurezza)"
-          },
-          "data_description": {
-            "flow_rate": "Obbligatoria se l'area lavora in mm, o se la tabella dà mm e l'area minuti.",
-            "base_value": "Solo con tabella a moltiplicatore, nell'unità dell'area.",
-            "area_table": "Facoltativa. Stesso formato della tabella dell'impianto, ma il valore è già il fabbisogno settimanale dell'area (mm o minuti). Se c'è, sostituisce quella dell'impianto.",
-            "runs_per_week": "Facoltativo. Ogni run dà fabbisogno / erogazioni, mai più del residuo. Vuoto: un run dà tutto il residuo."
-          }
-        }
-      },
-      "error": {
-        "table_format": "Riga non valida: usa temperatura: valore, una per riga.",
-        "table_empty": "La tabella è vuota.",
-        "table_duplicate": "La stessa temperatura compare due volte.",
-        "no_switches": "Scegli almeno uno switch.",
-        "switch_in_use": "Uno degli switch è già usato in un'altra area.",
-        "flow_rate_required": "Con questa combinazione di unità serve la portata.",
-        "base_value_required": "Con la tabella a moltiplicatore serve il fabbisogno base.",
-        "min_over_max": "La durata minima deve essere inferiore alla massima."
-      },
       "abort": {
-        "reconfigure_successful": "Area aggiornata."
+        "use_dashboard": "Le aree si aggiungono e si modificano dalla vista Admin della dashboard Quench."
       }
     }
   },

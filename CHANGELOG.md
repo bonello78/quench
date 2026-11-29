@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0
+
+Setup moves to the dashboard.
+
+- The config flow only asks for the system's name
+- New **Admin** view (administrators only) with the whole configuration:
+  system sensors, thresholds and temperature table edited row by row with a
+  preview of today's value; areas added, renamed and deleted, switches picked
+  from a list, own table, runs per week, durations; errors shown per field
+- The dashboard strategy now builds three views: **Indicators**,
+  **Statistics** (30-day history and the comparison with actual runs) and
+  **Admin**
+- Admin-only websocket API: `quench/get_config`, `quench/save_plant`,
+  `quench/save_area`, `quench/delete_area`
+- Existing systems keep their configuration: nothing to redo
+
 ## 0.2.2
 
 - Optional weekly rain sensor: when set, the week's rain is read from it
