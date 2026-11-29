@@ -10,7 +10,6 @@ from homeassistant.helpers.entity import Entity
 from .const import DOMAIN
 from .runtime import AreaState, QuenchRuntime
 
-MANUFACTURER = "Quench"
 
 
 class QuenchEntity(Entity):
@@ -36,12 +35,8 @@ class PlantEntity(QuenchEntity):
         entry = runtime.entry
         self._attr_translation_key = key
         self._attr_unique_id = f"{entry.entry_id}_{key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            name=entry.title,
-            manufacturer=MANUFACTURER,
-            model="Impianto",
-        )
+        # Il dispositivo lo crea __init__ (_register_devices): qui basta collegarsi.
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)})
 
 
 class AreaEntity(QuenchEntity):
@@ -52,13 +47,7 @@ class AreaEntity(QuenchEntity):
         self.subentry = subentry
         self._attr_translation_key = key
         self._attr_unique_id = f"{subentry.subentry_id}_{key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, subentry.subentry_id)},
-            name=subentry.title,
-            manufacturer=MANUFACTURER,
-            model="Area",
-            via_device=(DOMAIN, runtime.entry.entry_id),
-        )
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, subentry.subentry_id)})
 
     @property
     def area(self) -> AreaState:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import logging
 from pathlib import Path
 
@@ -48,6 +49,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: QuenchConfigEntry) -> bo
     runtime = QuenchRuntime(hass, entry)
     entry.runtime_data = runtime
     _remove_orphan_devices(hass, entry)
+    _register_devices(hass, entry)
 
     await runtime.async_start()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -66,6 +68,40 @@ async def async_remove_entry(hass: HomeAssistant, entry: QuenchConfigEntry) -> N
 
 async def _async_reload(hass: HomeAssistant, entry: QuenchConfigEntry) -> None:
     await hass.config_entries.async_reload(entry.entry_id)
+
+
+MANUFACTURER = "Quench"
+
+
+def _register_devices(hass: HomeAssistant, entry: QuenchConfigEntry) -> None:
+    """Crea il dispositivo impianto e, sotto, uno per area."""
+    registry = dr.async_get(hass)
+    plant = registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, entry.entry_id)},
+        name=entry.title,
+        manufacturer=MANUFACTURER,
+        model="Impianto",
+        sw_version=VERSION,
+    )
+    # HA 2026.11 sostituisce via_device con via_device_id: uso quello disponibile.
+    params = inspect.signature(registry.async_get_or_create).parameters
+    via = (
+        {"via_device_id": plant.id}
+        if "via_device_id" in params
+        else {"via_device": (DOMAIN, entry.entry_id)}
+    )
+    for sub_id, sub in entry.runtime_data.areas.items():
+        registry.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            config_subentry_id=sub_id,
+            identifiers={(DOMAIN, sub_id)},
+            name=sub.title,
+            manufacturer=MANUFACTURER,
+            model="Area",
+            sw_version=VERSION,
+            **via,
+        )
 
 
 def _remove_orphan_devices(hass: HomeAssistant, entry: QuenchConfigEntry) -> None:

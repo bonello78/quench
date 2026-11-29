@@ -13,7 +13,7 @@
  * Solo card native, più la card di configurazione custom:quench-admin-card.
  */
 
-const VERSION = "0.3.0";
+const VERSION = "0.3.1";
 
 /* ------------------------------------------------------------------ testi */
 
@@ -73,8 +73,10 @@ const LABELS = {
     today: "Oggi",
     none: "— nessuno —",
     choose: "— scegli —",
-    switches: "Switch",
-    addSwitch: "Aggiungi switch…",
+    switches: "Switch associati",
+    addSwitch: "Aggiungi switch",
+    noSwitch: "Nessuno switch associato.",
+    remove: "Togli",
     switchMode: "Più switch",
     unit: "Unità",
     flowRate: "Portata (mm/h)",
@@ -175,8 +177,10 @@ const LABELS = {
     today: "Today",
     none: "— none —",
     choose: "— choose —",
-    switches: "Switches",
-    addSwitch: "Add switch…",
+    switches: "Linked switches",
+    addSwitch: "Add switch",
+    noSwitch: "No switch linked.",
+    remove: "Remove",
     switchMode: "Multiple switches",
     unit: "Unit",
     flowRate: "Flow rate (mm/h)",
@@ -432,9 +436,13 @@ const STYLE = `
   .table { display: grid; grid-template-columns: 1fr 1fr 36px; gap: 6px 8px; align-items: center; max-width: 420px; }
   .table .head { font-size: 0.75rem; color: var(--secondary-text-color); }
   .preview { font-size: 0.85rem; margin-top: 6px; color: var(--primary-color); }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 16px;
-    background: var(--secondary-background-color); font-size: 0.85rem; }
+  .swlist { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .sw { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px;
+    background: var(--secondary-background-color); }
+  .swname { display: flex; flex-direction: column; flex: 1; font-size: 0.95rem; }
+  .swname small { color: var(--secondary-text-color); font-size: 0.75rem; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--disabled-text-color, #999); flex: none; }
+  .dot.on { background: var(--state-switch-active-color, var(--success-color, #2e7d32)); }
   button { font: inherit; cursor: pointer; border-radius: 8px; padding: 8px 14px; border: none; }
   .primary { background: var(--primary-color); color: var(--text-primary-color, #fff); }
   .ghost { background: transparent; color: var(--primary-color); border: 1px solid var(--divider-color); }
@@ -638,12 +646,19 @@ class QuenchAdminCard extends HTMLElement {
     const unitLabel = d.unit === "min" ? "min" : "mm";
     const switches = this._entities("switch");
     const names = Object.fromEntries(switches.map((s) => [s.id, s.name]));
-    const chips = d.switches
-      .map(
-        (s, i) =>
-          `<span class="chip">${esc(names[s] || s)}<button class="icon" data-act="sw-del" data-i="${i}">×</button></span>`
-      )
-      .join("");
+    const stateOf = (id) => this._hass.states[id]?.state ?? "?";
+    const linked = d.switches.length
+      ? d.switches
+          .map(
+            (s, i) => `
+          <div class="sw">
+            <span class="dot ${stateOf(s) === "on" ? "on" : ""}"></span>
+            <span class="swname">${esc(names[s] || s)}<small>${esc(s)} · ${esc(stateOf(s))}</small></span>
+            <button class="icon" data-act="sw-del" data-i="${i}" title="${esc(L.remove)}">×</button>
+          </div>`
+          )
+          .join("")
+      : `<div class="help">${esc(L.noSwitch)}</div>`;
     // Uno switch sta in una sola area: nascondo quelli già usati altrove.
     const taken = new Set(entry.areas.filter((x) => x !== a).flatMap((x) => x.draft.switches));
     const addOpts = switches
@@ -658,8 +673,8 @@ class QuenchAdminCard extends HTMLElement {
         <div class="grid" data-scope="area">
           ${this._field(L.name, `<input type="text" data-k="_title" value="${esc(a.title)}">`, "name", er)}
           ${this._field(
-            L.switches,
-            `<div class="chips">${chips}</div><select data-k="_addsw"><option value="">${esc(L.addSwitch)}</option>${addOpts}</select>${this._err("switches", er)}`,
+            `${L.switches} (${d.switches.length})`,
+            `<div class="swlist">${linked}</div><select data-k="_addsw"><option value="">+ ${esc(L.addSwitch)}</option>${addOpts}</select>${this._err("switches", er)}`,
             "switches",
             er,
             "",

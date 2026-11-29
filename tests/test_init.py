@@ -105,3 +105,16 @@ async def test_state_persists_across_reload(ready, hass: HomeAssistant):
     assert await hass.config_entries.async_reload(ready.entry.entry_id)
     await hass.async_block_till_done()
     assert hass.states.get(master).state == "off"
+
+
+async def test_devices_hierarchy(ready, hass: HomeAssistant):
+    from homeassistant.helpers import device_registry as dr
+
+    from custom_components.quench.const import DOMAIN
+
+    reg = dr.async_get(hass)
+    plant = reg.async_get_device(identifiers={(DOMAIN, ready.entry.entry_id)})
+    sub_id = next(iter(ready.entry.subentries))
+    area = reg.async_get_device(identifiers={(DOMAIN, sub_id)})
+    assert plant.model == "Impianto" and area.name == "Prato"
+    assert area.via_device_id == plant.id

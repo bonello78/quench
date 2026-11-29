@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1
+
+- Admin view: each area lists its linked switches with name, entity id and
+  current state, with the add control below
+- Devices are registered once at setup, linking areas to the system with
+  `via_device_id` where Home Assistant supports it (no more deprecation
+  warning on 2026.11)
+
 ## 0.3.0
 
 Setup moves to the dashboard.
