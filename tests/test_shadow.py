@@ -202,3 +202,15 @@ async def test_recent_rain_skip(hass: HomeAssistant):
     await hass.async_block_till_done()
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     assert _val(hass, entry, "decision") == "rain_recent"
+
+
+async def test_weekly_rain_sensor(hass: HomeAssistant):
+    entry = await _setup(hass)
+    hass.states.async_set("sensor.rain_week", "52.9")
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "rain_week_sensor": "sensor.rain_week"}
+    )
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert float(_val(hass, entry, "rain_week")) == 52.9
+    assert _val(hass, entry, "decision") == "covered"

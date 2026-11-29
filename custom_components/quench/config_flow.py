@@ -27,6 +27,7 @@ from .const import (
     CONF_RAIN_24H_SENSOR,
     CONF_RAIN_SENSOR,
     CONF_RAIN_SKIP,
+    CONF_RAIN_WEEK_SENSOR,
     CONF_RUNS_PER_WEEK,
     CONF_SWITCH_MODE,
     CONF_SWITCHES,
@@ -74,6 +75,9 @@ def _plant_schema(include_name: bool) -> vol.Schema:
                 selector.EntitySelectorConfig(domain="sensor", device_class="precipitation")
             ),
             vol.Optional(CONF_RAIN_24H_SENSOR): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="sensor", device_class="precipitation")
+            ),
+            vol.Optional(CONF_RAIN_WEEK_SENSOR): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain="sensor", device_class="precipitation")
             ),
             vol.Optional(CONF_WEATHER): selector.EntitySelector(

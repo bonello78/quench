@@ -90,6 +90,8 @@ T = {
         "r_rain_forecast": "Pioggia prevista",
         "r_rain_recent": "Pioggia nelle ultime 24 ore",
         "rain24": "Sensore pioggia ultime 24 ore",
+        "rainweek": "Sensore pioggia settimanale",
+        "rainweek_help": "Facoltativo. Se c'è, la pioggia della settimana si legge da qui invece di accumularla dal sensore giornaliero.",
         "rain24_help": "Facoltativo. Se supera la soglia di pioggia, il run salta.",
         "area_table": "Tabella propria dell'area",
         "area_table_help": "Facoltativa. Stesso formato della tabella dell'impianto, ma il valore è già il fabbisogno settimanale dell'area (mm o minuti). Se c'è, sostituisce quella dell'impianto.",
@@ -175,6 +177,8 @@ T = {
         "r_rain_forecast": "Rain forecast",
         "r_rain_recent": "Rain in the last 24 hours",
         "rain24": "Rain in the last 24 hours sensor",
+        "rainweek": "Weekly rain sensor",
+        "rainweek_help": "Optional. When set, the week's rain is read from it instead of being summed from the daily sensor.",
         "rain24_help": "Optional. If it reaches the rain threshold, the run is skipped.",
         "area_table": "Area's own table",
         "area_table_help": "Optional. Same format as the system table, but the value is already the area's weekly need (mm or minutes). When set, it replaces the system table.",
@@ -197,13 +201,14 @@ def build(lang: str) -> dict:
         "temperature_sensor": t["temp"],
         "rain_sensor": t["rain"],
         "rain_24h_sensor": t["rain24"],
+        "rain_week_sensor": t["rainweek"],
         "weather_entity": t["weather"],
         "rain_skip_threshold": t["rain_skip"],
         "temperature_reference": t["temp_ref"],
         "table_output": t["output"],
         "temperature_table": t["table"],
     }
-    plant_desc = {"rain_24h_sensor": t["rain24_help"], "weather_entity": t["weather_help"], "rain_skip_threshold": t["rain_skip_help"], "temperature_table": TABLE_HELP[lang]}
+    plant_desc = {"rain_24h_sensor": t["rain24_help"], "rain_week_sensor": t["rainweek_help"], "weather_entity": t["weather_help"], "rain_skip_threshold": t["rain_skip_help"], "temperature_table": TABLE_HELP[lang]}
     area_fields = {
         "name": t["area_name"],
         "switches": t["switches"],

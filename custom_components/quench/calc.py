@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 
 from .const import (
     OUTPUT_MIN_DAY,
@@ -131,7 +132,8 @@ def decide(
     minutes = to_minutes(dose, unit, rate)
     if minutes is None:
         return Decision(REASON_NO_DATA, 0)
-    minutes = round(min(minutes, max_duration))
+    # Arrotondamento classico (x,5 per eccesso), come Math.round in JavaScript.
+    minutes = math.floor(min(minutes, max_duration) + 0.5)
     if minutes < min_duration:
         return Decision(REASON_BELOW_MIN, 0)
     return Decision(REASON_RUN, minutes)

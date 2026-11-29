@@ -33,6 +33,7 @@ from .const import (
     CONF_RAIN_24H_SENSOR,
     CONF_RAIN_SENSOR,
     CONF_RAIN_SKIP,
+    CONF_RAIN_WEEK_SENSOR,
     CONF_RUNS_PER_WEEK,
     CONF_SWITCHES,
     CONF_TABLE_OUTPUT,
@@ -184,6 +185,11 @@ class QuenchRuntime:
 
     @property
     def rain_week(self) -> float:
+        sensor = self.plant_config.get(CONF_RAIN_WEEK_SENSOR)
+        if sensor:
+            state = self.hass.states.get(sensor)
+            value = _float(state.state) if state else None
+            return max(0.0, value or 0.0)
         return max(0.0, self.state.rain_closed + self.state.rain_last)
 
     @property
@@ -233,8 +239,14 @@ class QuenchRuntime:
             unsub(async_track_state_change_event(self.hass, [rain], self._on_rain))
         if temp := self.plant_config.get(CONF_TEMP_SENSOR):
             unsub(async_track_state_change_event(self.hass, [temp], self._on_input))
-        if rain24 := self.plant_config.get(CONF_RAIN_24H_SENSOR):
-            unsub(async_track_state_change_event(self.hass, [rain24], self._on_any))
+        extra = [
+            e for e in (
+                self.plant_config.get(CONF_RAIN_24H_SENSOR),
+                self.plant_config.get(CONF_RAIN_WEEK_SENSOR),
+            ) if e
+        ]
+        if extra:
+            unsub(async_track_state_change_event(self.hass, extra, self._on_any))
         unsub(async_track_time_interval(
             self.hass, self._on_tick, timedelta(minutes=EVAL_INTERVAL_MIN)
         ))

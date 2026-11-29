@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2
+
+- Optional weekly rain sensor: when set, the week's rain is read from it
+  (e.g. the weather station's weekly counter) instead of being summed from
+  the daily sensor
+- Run length rounds halves up, like JavaScript's Math.round
+
 ## 0.2.1
 
 - Area's own temperature table: values are already the area's weekly need,

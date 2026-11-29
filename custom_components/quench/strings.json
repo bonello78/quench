@@ -8,6 +8,7 @@
           "temperature_sensor": "Outdoor temperature sensor",
           "rain_sensor": "Daily rain sensor",
           "rain_24h_sensor": "Rain in the last 24 hours sensor",
+          "rain_week_sensor": "Weekly rain sensor",
           "weather_entity": "Weather entity (forecast)",
           "rain_skip_threshold": "Rain threshold to skip the run (mm)",
           "temperature_reference": "Reference temperature",
@@ -16,6 +17,7 @@
         },
         "data_description": {
           "rain_24h_sensor": "Optional. If it reaches the rain threshold, the run is skipped.",
+          "rain_week_sensor": "Optional. When set, the week's rain is read from it instead of being summed from the daily sensor.",
           "weather_entity": "Optional. Used to skip a run when rain is forecast.",
           "rain_skip_threshold": "Applies to rain in the last 24 hours and rain forecast for the next 24. 0 turns the check off.",
           "temperature_table": "One threshold per line, as temperature: value (e.g. 24: 20). The row with the highest threshold not above the temperature applies; below the first one the value is 0."
@@ -36,6 +38,7 @@
           "temperature_sensor": "Outdoor temperature sensor",
           "rain_sensor": "Daily rain sensor",
           "rain_24h_sensor": "Rain in the last 24 hours sensor",
+          "rain_week_sensor": "Weekly rain sensor",
           "weather_entity": "Weather entity (forecast)",
           "rain_skip_threshold": "Rain threshold to skip the run (mm)",
           "temperature_reference": "Reference temperature",
@@ -44,6 +47,7 @@
         },
         "data_description": {
           "rain_24h_sensor": "Optional. If it reaches the rain threshold, the run is skipped.",
+          "rain_week_sensor": "Optional. When set, the week's rain is read from it instead of being summed from the daily sensor.",
           "weather_entity": "Optional. Used to skip a run when rain is forecast.",
           "rain_skip_threshold": "Applies to rain in the last 24 hours and rain forecast for the next 24. 0 turns the check off.",
           "temperature_table": "One threshold per line, as temperature: value (e.g. 24: 20). The row with the highest threshold not above the temperature applies; below the first one the value is 0."

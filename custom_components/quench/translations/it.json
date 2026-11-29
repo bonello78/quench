@@ -8,6 +8,7 @@
           "temperature_sensor": "Sensore temperatura esterna",
           "rain_sensor": "Sensore pioggia giornaliera",
           "rain_24h_sensor": "Sensore pioggia ultime 24 ore",
+          "rain_week_sensor": "Sensore pioggia settimanale",
           "weather_entity": "Entità meteo (previsioni)",
           "rain_skip_threshold": "Soglia pioggia per saltare il run (mm)",
           "temperature_reference": "Temperatura di riferimento",
@@ -16,6 +17,7 @@
         },
         "data_description": {
           "rain_24h_sensor": "Facoltativo. Se supera la soglia di pioggia, il run salta.",
+          "rain_week_sensor": "Facoltativo. Se c'è, la pioggia della settimana si legge da qui invece di accumularla dal sensore giornaliero.",
           "weather_entity": "Facoltativa. Serve per saltare il run quando è prevista pioggia.",
           "rain_skip_threshold": "Vale per la pioggia delle ultime 24 ore e per quella prevista nelle prossime 24. Con 0 il controllo è spento.",
           "temperature_table": "Una soglia per riga, nel formato temperatura: valore (es. 24: 20). Vale la riga con la soglia più alta non superiore alla temperatura; sotto la prima il valore è 0."
@@ -36,6 +38,7 @@
           "temperature_sensor": "Sensore temperatura esterna",
           "rain_sensor": "Sensore pioggia giornaliera",
           "rain_24h_sensor": "Sensore pioggia ultime 24 ore",
+          "rain_week_sensor": "Sensore pioggia settimanale",
           "weather_entity": "Entità meteo (previsioni)",
           "rain_skip_threshold": "Soglia pioggia per saltare il run (mm)",
           "temperature_reference": "Temperatura di riferimento",
@@ -44,6 +47,7 @@
         },
         "data_description": {
           "rain_24h_sensor": "Facoltativo. Se supera la soglia di pioggia, il run salta.",
+          "rain_week_sensor": "Facoltativo. Se c'è, la pioggia della settimana si legge da qui invece di accumularla dal sensore giornaliero.",
           "weather_entity": "Facoltativa. Serve per saltare il run quando è prevista pioggia.",
           "rain_skip_threshold": "Vale per la pioggia delle ultime 24 ore e per quella prevista nelle prossime 24. Con 0 il controllo è spento.",
           "temperature_table": "Una soglia per riga, nel formato temperatura: valore (es. 24: 20). Vale la riga con la soglia più alta non superiore alla temperatura; sotto la prima il valore è 0."
