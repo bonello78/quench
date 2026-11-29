@@ -3,9 +3,11 @@
   <img src="docs/logo.png" alt="Quench" width="360">
 </picture>
 
-Irrigazione multiarea per Home Assistant. Ogni area viene irrigata in base a
-quanto ha fatto caldo, a quanta pioggia è caduta e a quanta acqua ha già
-ricevuto, con valvole, unità di misura e limiti propri.
+Irrigazione intelligente per Home Assistant che decide in base all'acqua che
+ogni area ha ricevuto davvero: i run programmati, la pioggia e le irrigazioni
+manuali contano tutti per un fabbisogno settimanale che dipende dalla
+temperatura. Più aree, ognuna con il suo programma e le sue valvole, e una
+modalità ombra per provarlo senza rischi.
 
 🇬🇧 [English](README.md)
 

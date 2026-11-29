@@ -3,9 +3,9 @@
   <img src="docs/logo.png" alt="Quench" width="360">
 </picture>
 
-Multi-zone irrigation for Home Assistant. Each zone gets watered based on how
-hot it has been, how much it rained and how much you already gave it, with its
-own valves, units and limits.
+Smart irrigation for Home Assistant that waters on what each area really got:
+scheduled runs, rain and manual watering all count toward a weekly need set by
+temperature. Multi-zone, own schedule and valves, shadow mode to test safely.
 
 🇮🇹 [Leggi in italiano](README.it.md)
 
