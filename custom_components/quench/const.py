@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "quench"
 PLATFORMS = ["sensor", "switch", "number", "button"]
-VERSION = "0.9.0"
+VERSION = "0.9.1"
 
 SUBENTRY_AREA = "area"
 
@@ -16,6 +16,8 @@ CONF_TEMP_REFERENCE = "temperature_reference"
 CONF_TABLE_OUTPUT = "table_output"
 CONF_TEMP_TABLE = "temperature_table"
 CONF_RAIN_24H_SENSOR = "rain_24h_sensor"
+CONF_LANGUAGE = "language"  # auto, it, en: dashboard e nomi delle entità
+LANGUAGES = ["auto", "it", "en"]
 CONF_RAIN_WEEK_SENSOR = "rain_week_sensor"  # se presente sostituisce il conteggio interno
 
 TEMP_REF_MAX_YESTERDAY = "max_yesterday"

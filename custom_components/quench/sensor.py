@@ -108,6 +108,7 @@ class PlantSensor(PlantEntity, SensorEntity):
         ex = self.runtime.executor
         title = lambda j: self.runtime.areas[j.area_id].title if j.area_id in self.runtime.areas else j.area_id
         return {
+            "language": self.runtime.language,
             "running": title(ex.current) if ex.current else None,
             "queue": [title(j) for j in ex.queue],
         }

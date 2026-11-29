@@ -127,3 +127,15 @@ async def test_diagnostics(ready, hass: HomeAssistant):
     assert diag["version"] and diag["plant"]["options"]["table_output"] == "mm_week"
     area = next(iter(diag["areas"].values()))
     assert area["title"] == "Prato" and "live" in area and diag["executor"]["queue"] == []
+
+
+async def test_language_sets_entity_names(ready, hass: HomeAssistant):
+    q = ready
+    res = await q.plant({**q.entry.options, "language": "it"})
+    assert res["result"]["success"]
+    await hass.async_block_till_done()
+    state = hass.states.get(q.eid("week_total", "Prato"))
+    assert state.attributes["friendly_name"] == "Prato Irrigato settimana"
+    assert hass.states.get(q.eid("status")).attributes["language"] == "it"
+    res = await q.plant({**q.entry.options, "language": "xx"})
+    assert res["result"]["errors"]["language"] == "invalid_choice"

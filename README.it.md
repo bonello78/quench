@@ -42,7 +42,8 @@ Copia `custom_components/quench` in `/config/custom_components/` e riavvia.
    dai un nome all'impianto. Lì non serve altro.
 2. Crea la dashboard (sotto) e apri la vista **Admin**. Tutto il resto si
    configura da lì e si cambia quando vuoi:
-   - **Impianto:** sensore della temperatura e riferimento (massima di ieri,
+   - **Impianto:** lingua (automatica, italiano, inglese) per la dashboard e i
+     nomi delle entità; sensore della temperatura e riferimento (massima di ieri,
      media di 3 o 7 giorni), sensori di pioggia giornaliera, settimanale e
      delle ultime 24 ore, entità meteo, soglia pioggia, output della tabella
      (mm a settimana, minuti al giorno, moltiplicatore) e tabella delle

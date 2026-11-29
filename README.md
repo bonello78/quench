@@ -40,7 +40,8 @@ Copy `custom_components/quench` into `/config/custom_components/` and restart.
    system a name. That's the only step there.
 2. Create the dashboard (below) and open its **Admin** view. Everything else is
    configured from there and can be changed at any time:
-   - **System:** temperature sensor and reference (yesterday's max, 3 or 7 day
+   - **System:** language (automatic, Italian, English) for the dashboard and
+     the entity names; temperature sensor and reference (yesterday's max, 3 or 7 day
      mean), daily, weekly and last-24h rain sensors, weather entity, rain
      threshold, table output (mm per week, minutes per day, multiplier) and the
      temperature table, edited row by row with a preview of today's value

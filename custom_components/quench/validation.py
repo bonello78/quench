@@ -11,6 +11,7 @@ from .const import (
     CONF_BASE_VALUE,
     CONF_DAYS,
     CONF_FLOW_RATE,
+    CONF_LANGUAGE,
     CONF_MAX_DURATION,
     CONF_MIN_DURATION,
     CONF_MODE,
@@ -32,6 +33,7 @@ from .const import (
     DEFAULT_MIN_DURATION,
     AREA_MODES,
     DEFAULT_RAIN_SKIP,
+    LANGUAGES,
     MODE_SHADOW,
     WEEKDAYS,
     MODE_SERIAL,
@@ -52,6 +54,7 @@ from .table import TableError, format_table, parse_table
 DEFAULT_TABLE = "10: 0\n18: 10\n24: 20\n30: 30"
 
 PLANT_DEFAULTS: dict[str, Any] = {
+    CONF_LANGUAGE: "auto",
     CONF_RAIN_SKIP: DEFAULT_RAIN_SKIP,
     CONF_TEMP_REFERENCE: TEMP_REF_MEAN_3D,
     CONF_TABLE_OUTPUT: OUTPUT_MM_WEEK,
@@ -107,6 +110,11 @@ def validate_plant(user_input: dict[str, Any]) -> tuple[dict[str, Any], dict[str
     if reference not in TEMP_REFERENCES:
         errors[CONF_TEMP_REFERENCE] = "invalid_choice"
     data[CONF_TEMP_REFERENCE] = reference
+
+    language = user_input.get(CONF_LANGUAGE, "auto")
+    if language not in LANGUAGES:
+        errors[CONF_LANGUAGE] = "invalid_choice"
+    data[CONF_LANGUAGE] = language
 
     output = user_input.get(CONF_TABLE_OUTPUT, OUTPUT_MM_WEEK)
     if output not in TABLE_OUTPUTS:

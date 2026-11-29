@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1
+
+- **Language** setting in the Admin view: automatic (user profile), Italian or
+  English. It applies to the dashboard and to Quench entity names, whatever
+  the system language. Entity ids don't change
+
 ## 0.9.0
 
 Polish before 1.0.

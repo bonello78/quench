@@ -21,6 +21,12 @@ class QuenchEntity(Entity):
     def __init__(self, runtime: QuenchRuntime) -> None:
         self.runtime = runtime
 
+    def _apply_name(self, key: str) -> None:
+        # translation_key resta (stati, icone); il nome segue la lingua di Quench.
+        platform = type(self).__module__.rsplit(".", 1)[-1]
+        if name := self.runtime.name_for(platform, key):
+            self._attr_name = name
+
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(
             async_dispatcher_connect(self.hass, self.runtime.signal, self.async_write_ha_state)
@@ -35,6 +41,7 @@ class PlantEntity(QuenchEntity):
         entry = runtime.entry
         self._attr_translation_key = key
         self._attr_unique_id = f"{entry.entry_id}_{key}"
+        self._apply_name(key)
         # Il dispositivo lo crea __init__ (_register_devices): qui basta collegarsi.
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)})
 
@@ -47,6 +54,7 @@ class AreaEntity(QuenchEntity):
         self.subentry = subentry
         self._attr_translation_key = key
         self._attr_unique_id = f"{subentry.subentry_id}_{key}"
+        self._apply_name(key)
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, subentry.subentry_id)})
 
     @property

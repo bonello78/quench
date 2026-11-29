@@ -13,7 +13,7 @@
  * Solo card native, più la card di configurazione custom:quench-admin-card.
  */
 
-const VERSION = "0.9.0";
+const VERSION = "0.9.1";
 
 /* ------------------------------------------------------------------ testi */
 
@@ -61,6 +61,8 @@ const LABELS = {
     rain24Sensor: "Pioggia ultime 24 ore",
     rainWeekSensor: "Pioggia settimanale",
     weather: "Meteo (previsioni)",
+    language: "Lingua",
+    languageHelp: "Vale per la dashboard e per i nomi delle entità di Quench.",
     rainSkip: "Soglia pioggia (mm)",
     rainSkipHelp: "Vale per le ultime 24 ore e per la previsione delle prossime 24. 0 spegne il controllo.",
     tempRef: "Temperatura di riferimento",
@@ -121,6 +123,9 @@ const LABELS = {
       min: "Minuti",
       shadow: "Ombra",
       active: "Attiva",
+      auto: "Automatica (profilo utente)",
+      it: "Italiano",
+      en: "English",
     },
     weekdays: { mon: "Lun", tue: "Mar", wed: "Mer", thu: "Gio", fri: "Ven", sat: "Sab", sun: "Dom" },
     errors: {
@@ -183,6 +188,8 @@ const LABELS = {
     rain24Sensor: "Rain in the last 24 hours",
     rainWeekSensor: "Weekly rain",
     weather: "Weather (forecast)",
+    language: "Language",
+    languageHelp: "Applies to the dashboard and to Quench entity names.",
     rainSkip: "Rain threshold (mm)",
     rainSkipHelp: "Applies to the last 24 hours and to the forecast for the next 24. 0 turns it off.",
     tempRef: "Reference temperature",
@@ -243,6 +250,9 @@ const LABELS = {
       min: "Minutes",
       shadow: "Shadow",
       active: "Active",
+      auto: "Automatic (user profile)",
+      it: "Italiano",
+      en: "English",
     },
     weekdays: { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" },
     errors: {
@@ -265,7 +275,18 @@ const LABELS = {
   },
 };
 
-const lang = (hass) => ((hass?.locale?.language || hass?.language || "en").startsWith("it") ? "it" : "en");
+// Lingua: quella scelta nella vista Admin (attributo dello stato dell'impianto),
+// altrimenti quella del profilo utente.
+const lang = (hass) => {
+  for (const ent of Object.values(hass?.entities || {})) {
+    if (ent.platform === "quench" && ent.translation_key === "status") {
+      const chosen = hass.states?.[ent.entity_id]?.attributes?.language;
+      if (chosen === "it" || chosen === "en") return chosen;
+      break;
+    }
+  }
+  return (hass?.locale?.language || hass?.language || "en").startsWith("it") ? "it" : "en";
+};
 const t = (hass) => LABELS[lang(hass)];
 
 /* ------------------------------------------------------------------ entità */
@@ -668,6 +689,7 @@ class QuenchAdminCard extends HTMLElement {
         <h2>💧 ${esc(L.plantSection)} · ${esc(entry.title)}</h2>
         <div class="grid">
           ${this._field(L.name, `<input type="text" data-k="_title" value="${esc(entry.titleDraft ?? entry.title)}">`, "_title", er)}
+          ${this._field(L.language, this._choice("language", p.language || "auto", ["auto", "it", "en"]), "language", er, L.languageHelp)}
           ${this._field(L.tempSensor, this._entitySelect("temperature_sensor", p.temperature_sensor, "sensor", "temperature", false, er), "temperature_sensor", er)}
           ${this._field(L.tempRef, this._choice("temperature_reference", p.temperature_reference, ["max_yesterday", "mean_3d", "mean_7d"]), "temperature_reference", er)}
           ${this._field(L.rainSensor, this._entitySelect("rain_sensor", p.rain_sensor, "sensor", "precipitation", true, er), "rain_sensor", er)}

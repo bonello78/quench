@@ -12,7 +12,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+import json
 import logging
+from pathlib import Path
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
@@ -33,6 +35,7 @@ from .const import (
     CONF_BASE_VALUE,
     CONF_DAYS,
     CONF_FLOW_RATE,
+    CONF_LANGUAGE,
     CONF_MAX_DURATION,
     CONF_MIN_DURATION,
     CONF_MODE,
@@ -183,6 +186,8 @@ class QuenchRuntime:
         self.signal = SIGNAL_UPDATE.format(entry_id=entry.entry_id)
         self._switch_area: dict[str, str] = {}
         self.executor = Executor(hass, self)
+        # Nomi delle entità nella lingua scelta in Admin; vuoto = lingua di sistema.
+        self.names: dict[str, dict[str, str]] = {}
 
     # ------------------------------------------------------------ config
 
@@ -249,8 +254,35 @@ class QuenchRuntime:
 
     # ------------------------------------------------------------ ciclo di vita
 
+    @property
+    def language(self) -> str:
+        return self.plant_config.get(CONF_LANGUAGE, "auto")
+
+    async def _async_load_names(self) -> None:
+        if self.language == "auto":
+            self.names = {}
+            return
+        path = Path(__file__).parent / "translations" / f"{self.language}.json"
+
+        def _read() -> dict[str, dict[str, str]]:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            return {
+                platform: {key: item.get("name", "") for key, item in items.items()}
+                for platform, items in data.get("entity", {}).items()
+            }
+
+        try:
+            self.names = await self.hass.async_add_executor_job(_read)
+        except (OSError, ValueError) as err:
+            _LOGGER.warning("Traduzioni %s non caricate: %s", self.language, err)
+            self.names = {}
+
+    def name_for(self, platform: str, key: str) -> str | None:
+        return self.names.get(platform, {}).get(key) or None
+
     async def async_start(self) -> None:
         await self._async_load()
+        await self._async_load_names()
         self._roll_week()
         self._read_rain(self.hass.states.get(self.plant_config.get(CONF_RAIN_SENSOR, "")))
 
