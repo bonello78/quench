@@ -128,9 +128,12 @@ async def test_skip_next(ready, hass: HomeAssistant, freezer):
     await hass.services.async_call(
         "button", "press", {"entity_id": q.eid("skip_next", "Prato")}, blocking=True
     )
+    await hass.async_block_till_done()
+    assert q.val("decision", "Prato") == "skip_next"
     await _tick(hass, freezer, _at(6))
     assert skipped[0]["reason"] == "skip_next"
     assert q.val("last_skip", "Prato") == "skip_next"
+    assert q.val("decision", "Prato") != "skip_next"
 
 
 async def test_start_area_service(ready, hass: HomeAssistant):

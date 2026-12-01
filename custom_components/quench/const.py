@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "quench"
 PLATFORMS = ["sensor", "switch", "number", "button"]
-VERSION = "0.9.2"
+VERSION = "0.9.3"
 
 SUBENTRY_AREA = "area"
 

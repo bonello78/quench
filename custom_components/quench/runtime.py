@@ -628,6 +628,9 @@ class QuenchRuntime:
                 min_duration=data.get(CONF_MIN_DURATION, DEFAULT_MIN_DURATION),
                 max_duration=data.get(CONF_MAX_DURATION, DEFAULT_MAX_DURATION),
             )
+            if area.skip_next:
+                # Il prossimo run in programma verrà saltato: la decisione lo dice subito.
+                decision = calc.Decision(REASON_SKIP_NEXT, 0)
             live.reason, live.minutes = decision.reason, decision.minutes
 
     # ------------------------------------------------------------ azioni
