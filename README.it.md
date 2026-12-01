@@ -137,6 +137,11 @@ chiamate websocket solo verso l'API Admin di Quench e poi esegue lo script in
 una sandbox per confermare che definisce solo la strategia della dashboard e
 la card Admin. Ogni audit dimostra anche di bloccare una copia manomessa.
 
+Gli aggiornamenti delle dipendenze arrivano da Dependabot: quelli delle
+action ufficiali di GitHub entrano da soli quando tutti i controlli
+obbligatori sono verdi, il resto si rivede a mano. Il branch `main` rifiuta
+force push e cancellazioni.
+
 Le release non hanno allegati: il Marketplace installa i file del tag. Un job
 settimanale controlla che l'ultimo tag punti ancora al commit da cui è nata la
 release, che non siano comparsi allegati e che il codice del tag passi ancora

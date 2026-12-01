@@ -142,6 +142,10 @@ admin API, then runs the script in a sandbox to confirm it defines nothing
 beyond its dashboard strategy and admin card. Each audit also proves it would
 catch a tampered copy.
 
+Dependency updates come from Dependabot: GitHub's own actions are merged
+automatically once every required check passes, anything else is reviewed by
+hand. The `main` branch refuses force pushes and deletions.
+
 Releases carry no attachments: the Marketplace installs the files of the
 release tag. A weekly job checks that the latest tag still points at the
 commit it was released from, that nothing was attached afterwards and that
