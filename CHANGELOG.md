@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.2
+
+Security: audits and CI hardening. No functional changes.
+
+- `tools/audit.py` checks the integration's Python code: no dynamic code,
+  external processes, network clients, file writes or unpinned requirements
+- `tools/audit.mjs` checks the dashboard script: no network calls, storage or
+  obfuscation; websocket calls limited to Quench's own admin API; runs it in a
+  sandbox and verifies it only defines its two elements and two globals
+- Both audits run on every push, with negative self-tests, and before each
+  release; a weekly job re-checks the latest release
+- Workflows with minimal permissions, third-party actions pinned to commits,
+  Dependabot for actions and test dependencies
+
 ## 0.9.1
 
 - **Language** setting in the Admin view: automatic (user profile), Italian or

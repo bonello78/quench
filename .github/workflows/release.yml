@@ -1,8 +1,8 @@
 name: Release
 
 # A ogni push su main legge la versione del manifest: se il tag vX.Y.Z non
-# esiste ancora, crea tag e release con le note prese dal CHANGELOG.
-# Il Marketplace di HA mostra così "0.2.2" invece del codice del commit.
+# esiste ancora, controlla il codice e crea tag e release con le note del
+# CHANGELOG. Il Marketplace installa i file del tag (nessun allegato).
 
 on:
   push:
@@ -12,11 +12,13 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -24,17 +26,23 @@ jobs:
         id: version
         run: echo "tag=v$(jq -r .version custom_components/quench/manifest.json)" >> "$GITHUB_OUTPUT"
 
+      - name: Audit prima della pubblicazione
+        run: |
+          node tools/audit.mjs
+          python3 tools/audit.py
+
       - name: Crea la release se manca
+        id: create
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "$TAG esiste già, niente da fare"
+            echo "created=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           VERSION="${TAG#v}"
-          # Note: la sezione del CHANGELOG di questa versione.
           awk -v v="$VERSION" '
             $0 ~ "^## " v "$" {on=1; next}
             on && /^## / {exit}
@@ -42,3 +50,16 @@ jobs:
           ' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "Quench $VERSION" > notes.md
           gh release create "$TAG" --target "$GITHUB_SHA" --title "$VERSION" --notes-file notes.md
+          echo "created=true" >> "$GITHUB_OUTPUT"
+
+      # Nello stesso job: una release creata con GITHUB_TOKEN non avvia altri workflow.
+      - name: Verifica la release appena creata
+        if: steps.create.outputs.created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git fetch --tags --force
+          [ "$(git rev-list -n1 "$TAG")" = "$GITHUB_SHA" ] || { echo "Il tag non punta al commit controllato"; exit 1; }
+          ASSETS=$(gh release view "$TAG" --json assets --jq '.assets | length')
+          [ "$ASSETS" = "0" ] || { echo "Allegati inattesi sulla release: $ASSETS"; exit 1; }

@@ -1,0 +1,50 @@
+name: Verify release
+
+# Ogni settimana ricontrolla l'ultima release: il tag deve puntare ancora al
+# commit da cui è nata, non devono esserci allegati comparsi dopo e il codice
+# del tag deve passare gli audit.
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Ultima release
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(gh release view --json tagName --jq .tagName)
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          TARGET=$(gh release view "$TAG" --json targetCommitish --jq .targetCommitish)
+          ACTUAL=$(git rev-list -n1 "$TAG")
+          echo "release $TAG: target $TARGET, tag $ACTUAL"
+          [ "$TARGET" = "$ACTUAL" ] || { echo "Il tag è stato spostato dopo la release"; exit 1; }
+          ASSETS=$(gh release view "$TAG" --json assets --jq '.assets | length')
+          [ "$ASSETS" = "0" ] || { echo "Allegati comparsi sulla release: $ASSETS"; exit 1; }
+
+      - name: Codice del tag
+        run: git checkout --quiet "${{ steps.latest.outputs.tag }}"
+
+      - name: La versione del manifest coincide col tag
+        run: |
+          V="v$(jq -r .version custom_components/quench/manifest.json)"
+          [ "$V" = "${{ steps.latest.outputs.tag }}" ] || { echo "manifest $V, tag ${{ steps.latest.outputs.tag }}"; exit 1; }
+
+      - name: Audit del codice del tag
+        run: |
+          git show "${GITHUB_SHA}:tools/audit.mjs" > /tmp/audit.mjs
+          git show "${GITHUB_SHA}:tools/audit.py" > /tmp/audit.py
+          node /tmp/audit.mjs
+          python3 /tmp/audit.py

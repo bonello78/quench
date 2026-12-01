@@ -129,6 +129,24 @@ strategy:
 - [x] 0.9 — polish: icons, diagnostics, screenshots, docs
 - [ ] 1.0 — Marketplace catalog listing
 
+## Security
+
+Quench runs inside Home Assistant with its permissions, and its dashboard
+script loads in every page of your HA session, so both are checked on every
+push and before every release. The Python audit rejects dynamic code,
+external processes, network clients, file writes and unpinned dependencies:
+Quench only reads entities you pick, switches the valves you assign and saves
+its state through HA's own storage. The script audit rejects network calls,
+browser storage and obfuscated code, allows websocket calls only to Quench's
+admin API, then runs the script in a sandbox to confirm it defines nothing
+beyond its dashboard strategy and admin card. Each audit also proves it would
+catch a tampered copy.
+
+Releases carry no attachments: the Marketplace installs the files of the
+release tag. A weekly job checks that the latest tag still points at the
+commit it was released from, that nothing was attached afterwards and that
+the tagged code still passes both audits.
+
 ## Troubleshooting
 
 - **Diagnostics:** Settings → Devices & services → Quench → three dots →

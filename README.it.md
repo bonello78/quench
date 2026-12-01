@@ -124,6 +124,24 @@ strategy:
   type: custom:quench
 ```
 
+## Sicurezza
+
+Quench gira dentro Home Assistant con i suoi permessi e lo script della
+dashboard si carica in ogni pagina della tua sessione, quindi entrambi vengono
+controllati a ogni push e prima di ogni release. L'audit Python rifiuta codice
+dinamico, processi esterni, client di rete, scritture su file e dipendenze non
+fissate: Quench legge solo le entità che scegli, comanda le valvole che gli
+assegni e salva il suo stato con lo storage di HA. L'audit dello script
+rifiuta chiamate di rete, storage del browser e codice offuscato, ammette
+chiamate websocket solo verso l'API Admin di Quench e poi esegue lo script in
+una sandbox per confermare che definisce solo la strategia della dashboard e
+la card Admin. Ogni audit dimostra anche di bloccare una copia manomessa.
+
+Le release non hanno allegati: il Marketplace installa i file del tag. Un job
+settimanale controlla che l'ultimo tag punti ancora al commit da cui è nata la
+release, che non siano comparsi allegati e che il codice del tag passi ancora
+entrambi gli audit.
+
 ## Problemi
 
 - **Diagnostica:** Impostazioni → Dispositivi e servizi → Quench → tre puntini

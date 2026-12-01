@@ -4,21 +4,43 @@ on:
   push:
   pull_request:
   schedule:
-    - cron: "0 3 * * 1"
+    - cron: "23 3 * * 1"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   hassfest:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: home-assistant/actions/hassfest@master
+      - uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master
 
   hacs:
     runs-on: ubuntu-latest
     steps:
-      - uses: hacs/action@main
+      - uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
         with:
           category: integration
-          # Il logo arriva solo dopo la PR su home-assistant/brands.
+          # Il logo è nella cartella brand/ dell'integrazione (HA 2026.3+).
           ignore: brands
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Audit del frontend distribuito
+        run: node tools/audit.mjs
+      - name: Prova negativa del frontend
+        run: node tools/audit.mjs --self-test
+      - name: Audit del codice Python
+        run: python3 tools/audit.py
+      - name: Prova negativa del codice Python
+        run: python3 tools/audit.py --self-test
