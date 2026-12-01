@@ -136,7 +136,9 @@ async def test_skip_next(ready, hass: HomeAssistant, freezer):
 async def test_start_area_service(ready, hass: HomeAssistant):
     q = ready
     sub_id = next(iter(q.entry.subentries))
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, sub_id)})
+    from .conftest import device_for
+
+    device = device_for(hass, q.entry, sub_id)
     dry = _events(hass, "dry_run")
     await hass.services.async_call(
         DOMAIN, "start_area", {"area": device.id, "duration": 500 / 10}, blocking=True

@@ -37,6 +37,16 @@ def auto_enable_custom_integrations(enable_custom_integrations):
     yield
 
 
+def device_for(hass, entry, identifier):
+    """Dispositivo dato l'identificativo, senza async_get_device (deprecata in 2026.11)."""
+    from homeassistant.helpers import device_registry as dr
+
+    for device in dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id):
+        if (DOMAIN, identifier) in device.identifiers:
+            return device
+    return None
+
+
 class Quench:
     """Pilota l'integrazione come la vista Admin."""
 

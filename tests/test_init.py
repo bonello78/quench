@@ -112,10 +112,11 @@ async def test_devices_hierarchy(ready, hass: HomeAssistant):
 
     from custom_components.quench.const import DOMAIN
 
-    reg = dr.async_get(hass)
-    plant = reg.async_get_device(identifiers={(DOMAIN, ready.entry.entry_id)})
+    from .conftest import device_for
+
+    plant = device_for(hass, ready.entry, ready.entry.entry_id)
     sub_id = next(iter(ready.entry.subentries))
-    area = reg.async_get_device(identifiers={(DOMAIN, sub_id)})
+    area = device_for(hass, ready.entry, sub_id)
     assert plant.model == "Impianto" and area.name == "Prato"
     assert area.via_device_id == plant.id
 
