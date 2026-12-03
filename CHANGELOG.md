@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.5
+
+- CI: the HACS check now runs in full, brands included (the logo lives in the integration's `brand/` folder). No functional changes
+
 ## 0.9.4
 
 - CI: a release is created only once Validate and Tests have both passed on the same commit. No functional changes
