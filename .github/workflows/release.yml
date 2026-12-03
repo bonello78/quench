@@ -1,37 +1,66 @@
 name: Release
 
-# A ogni push su main legge la versione del manifest: se il tag vX.Y.Z non
-# esiste ancora, controlla il codice e crea tag e release con le note del
-# CHANGELOG. Il Marketplace installa i file del tag (nessun allegato).
+# Parte quando Validate o Tests finiscono su main. Crea la release solo se
+# entrambi sono verdi sullo stesso commit e la versione del manifest non ha
+# ancora un tag: così ogni release nasce dopo i controlli (lo chiede anche
+# hacs/default). Il Marketplace installa i file del tag (nessun allegato).
 
 on:
-  push:
+  workflow_run:
+    workflows: [Validate, Tests]
+    types: [completed]
     branches: [main]
-    paths:
-      - custom_components/quench/manifest.json
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Validate e Tests finiscono quasi insieme: un job alla volta, il secondo
+# trova la release già creata e si ferma.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: Validate e Tests verdi sullo stesso commit
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ok=true
+          for wf in validate.yml tests.yml; do
+            c=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/runs?head_sha=$SHA&per_page=1" --jq '.workflow_runs[0].conclusion // "none"')
+            echo "$wf: $c"
+            [ "$c" = "success" ] || ok=false
+          done
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
 
       - name: Leggi la versione
+        if: steps.gate.outputs.ok == 'true'
         id: version
         run: echo "tag=v$(jq -r .version custom_components/quench/manifest.json)" >> "$GITHUB_OUTPUT"
 
       - name: Audit prima della pubblicazione
+        if: steps.gate.outputs.ok == 'true'
         run: |
           node tools/audit.mjs
           python3 tools/audit.py
 
       - name: Crea la release se manca
+        if: steps.gate.outputs.ok == 'true'
         id: create
         env:
           GH_TOKEN: ${{ github.token }}
@@ -49,7 +78,7 @@ jobs:
             on {print}
           ' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "Quench $VERSION" > notes.md
-          gh release create "$TAG" --target "$GITHUB_SHA" --title "$VERSION" --notes-file notes.md
+          gh release create "$TAG" --target "$SHA" --title "$VERSION" --notes-file notes.md
           echo "created=true" >> "$GITHUB_OUTPUT"
 
       # Nello stesso job: una release creata con GITHUB_TOKEN non avvia altri workflow.
@@ -60,6 +89,6 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           git fetch --tags --force
-          [ "$(git rev-list -n1 "$TAG")" = "$GITHUB_SHA" ] || { echo "Il tag non punta al commit controllato"; exit 1; }
+          [ "$(git rev-list -n1 "$TAG")" = "$SHA" ] || { echo "Il tag non punta al commit controllato"; exit 1; }
           ASSETS=$(gh release view "$TAG" --json assets --jq '.assets | length')
           [ "$ASSETS" = "0" ] || { echo "Allegati inattesi sulla release: $ASSETS"; exit 1; }

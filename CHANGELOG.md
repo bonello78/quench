@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.4
+
+- CI: a release is created only once Validate and Tests have both passed on the same commit. No functional changes
+
 ## 0.9.3
 
 - After **Skip next run**, the area's Decision shows "Skipped by hand" right away instead of waiting for the run, so the dashboard tells you the next run won't happen
