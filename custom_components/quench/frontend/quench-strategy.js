@@ -13,7 +13,7 @@
  * Solo card native, più la card di configurazione custom:quench-admin-card.
  */
 
-const VERSION = "0.9.5";
+const VERSION = "0.10.0";
 
 /* ------------------------------------------------------------------ testi */
 
@@ -27,7 +27,7 @@ const LABELS = {
     pause: "Pausa",
     refTemp: "Temperatura di riferimento",
     tableValue: "Valore tabella",
-    rainWeek: "Pioggia W",
+    rainWeek: "Pioggia",
     rainForecast: "Pioggia prevista",
     coverage: "Copertura fabbisogno",
     irrigated: "Irrigato W",
@@ -60,6 +60,8 @@ const LABELS = {
     rainSensor: "Pioggia giornaliera",
     rain24Sensor: "Pioggia ultime 24 ore",
     rainWeekSensor: "Pioggia settimanale",
+    rainWindow: "Pioggia contata nel bilancio",
+    rainWindowHelp: "Settimana: da lunedì, oppure il sensore settimanale se c'è. 7 giorni: gli ultimi 7 giorni oggi compreso, così la pioggia del weekend conta anche a inizio settimana.",
     weather: "Meteo (previsioni)",
     language: "Lingua",
     languageHelp: "Vale per la dashboard e per i nomi delle entità di Quench.",
@@ -114,6 +116,8 @@ const LABELS = {
       max_yesterday: "Massima di ieri",
       mean_3d: "Media 3 giorni",
       mean_7d: "Media 7 giorni",
+      week: "Settimana in corso",
+      rolling_7d: "Ultimi 7 giorni",
       mm_week: "mm a settimana",
       min_day: "Minuti al giorno",
       multiplier: "Moltiplicatore",
@@ -187,6 +191,8 @@ const LABELS = {
     rainSensor: "Daily rain",
     rain24Sensor: "Rain in the last 24 hours",
     rainWeekSensor: "Weekly rain",
+    rainWindow: "Rain counted in the balance",
+    rainWindowHelp: "Week: since Monday, or the weekly sensor if you set one. 7 days: the last 7 days including today, so weekend rain still counts early in the week.",
     weather: "Weather (forecast)",
     language: "Language",
     languageHelp: "Applies to the dashboard and to Quench entity names.",
@@ -241,6 +247,8 @@ const LABELS = {
       max_yesterday: "Yesterday's maximum",
       mean_3d: "3-day mean",
       mean_7d: "7-day mean",
+      week: "Current week",
+      rolling_7d: "Last 7 days",
       mm_week: "mm per week",
       min_day: "Minutes per day",
       multiplier: "Multiplier",
@@ -694,6 +702,7 @@ class QuenchAdminCard extends HTMLElement {
           ${this._field(L.tempRef, this._choice("temperature_reference", p.temperature_reference, ["max_yesterday", "mean_3d", "mean_7d"]), "temperature_reference", er)}
           ${this._field(L.rainSensor, this._entitySelect("rain_sensor", p.rain_sensor, "sensor", "precipitation", true, er), "rain_sensor", er)}
           ${this._field(L.rainWeekSensor, this._entitySelect("rain_week_sensor", p.rain_week_sensor, "sensor", "precipitation", true, er), "rain_week_sensor", er)}
+          ${this._field(L.rainWindow, this._choice("rain_window", p.rain_window || "week", ["week", "rolling_7d"]), "rain_window", er, L.rainWindowHelp)}
           ${this._field(L.rain24Sensor, this._entitySelect("rain_24h_sensor", p.rain_24h_sensor, "sensor", "precipitation", true, er), "rain_24h_sensor", er)}
           ${this._field(L.weather, this._entitySelect("weather_entity", p.weather_entity, "weather", null, true, er), "weather_entity", er)}
           ${this._field(L.rainSkip, this._num("rain_skip_threshold", p.rain_skip_threshold, "0.5"), "rain_skip_threshold", er, L.rainSkipHelp)}

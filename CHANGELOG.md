@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0
+
+- New option in the Admin view: **Rain counted in the balance**. "Current week" works as before (since Monday, or the weekly sensor). "Last 7 days" counts the rain of the last 7 days including today, so a wet weekend still reduces watering early in the week. On last season's data this saved 244 of 2494 minutes on the lawn
+- When you switch to the 7-day window, the days before are filled in from the recorder's statistics of the daily rain sensor
+- The "Rain this week" sensor is now called "Rain in the balance", because it shows whichever window you picked. The entity ID does not change
+
 ## 0.9.5
 
 - CI: the HACS check now runs in full, brands included (the logo lives in the integration's `brand/` folder). No functional changes

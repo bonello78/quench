@@ -23,7 +23,10 @@ from .const import (
     CONF_SWITCH_MODE,
     CONF_SWITCHES,
     CONF_TABLE_OUTPUT,
+    CONF_RAIN_WINDOW,
     CONF_TEMP_REFERENCE,
+    RAIN_WINDOW_WEEK,
+    RAIN_WINDOWS,
     CONF_TEMP_SENSOR,
     CONF_TEMP_TABLE,
     CONF_TIMES,
@@ -57,6 +60,7 @@ PLANT_DEFAULTS: dict[str, Any] = {
     CONF_LANGUAGE: "auto",
     CONF_RAIN_SKIP: DEFAULT_RAIN_SKIP,
     CONF_TEMP_REFERENCE: TEMP_REF_MEAN_3D,
+    CONF_RAIN_WINDOW: RAIN_WINDOW_WEEK,
     CONF_TABLE_OUTPUT: OUTPUT_MM_WEEK,
     CONF_TEMP_TABLE: DEFAULT_TABLE,
 }
@@ -110,6 +114,11 @@ def validate_plant(user_input: dict[str, Any]) -> tuple[dict[str, Any], dict[str
     if reference not in TEMP_REFERENCES:
         errors[CONF_TEMP_REFERENCE] = "invalid_choice"
     data[CONF_TEMP_REFERENCE] = reference
+
+    window = user_input.get(CONF_RAIN_WINDOW, RAIN_WINDOW_WEEK)
+    if window not in RAIN_WINDOWS:
+        errors[CONF_RAIN_WINDOW] = "invalid_choice"
+    data[CONF_RAIN_WINDOW] = window
 
     language = user_input.get(CONF_LANGUAGE, "auto")
     if language not in LANGUAGES:

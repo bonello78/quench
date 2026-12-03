@@ -43,6 +43,8 @@ from .const import (
     CONF_RAIN_SENSOR,
     CONF_RAIN_SKIP,
     CONF_RAIN_WEEK_SENSOR,
+    CONF_RAIN_WINDOW,
+    RAIN_WINDOW_ROLLING,
     CONF_RUNS_PER_WEEK,
     CONF_SWITCHES,
     CONF_TABLE_OUTPUT,
@@ -159,6 +161,7 @@ class PlantState:
     week_id: str | None = None
     rain_closed: float = 0.0  # pioggia dei giorni chiusi della settimana
     rain_last: float = 0.0  # ultima lettura del sensore giornaliero
+    rain_days: dict[str, float] = field(default_factory=dict)  # data ISO -> mm del giorno
     areas: dict[str, AreaState] = field(default_factory=dict)
 
 
@@ -222,7 +225,14 @@ class QuenchRuntime:
         return self.area_live.setdefault(subentry_id, AreaLive())
 
     @property
+    def rain_rolling(self) -> bool:
+        return self.plant_config.get(CONF_RAIN_WINDOW) == RAIN_WINDOW_ROLLING
+
+    @property
     def rain_week(self) -> float:
+        """Pioggia che entra nel bilancio: settimana in corso o ultimi 7 giorni."""
+        if self.rain_rolling:
+            return round(_rain_last_days(self.state.rain_days, dt_util.now().date(), 7), 1)
         sensor = self.plant_config.get(CONF_RAIN_WEEK_SENSOR)
         if sensor:
             state = self.hass.states.get(sensor)
@@ -345,6 +355,7 @@ class QuenchRuntime:
             week_id=raw.get("week_id"),
             rain_closed=raw.get("rain_closed", 0.0),
             rain_last=raw.get("rain_last", 0.0),
+            rain_days=dict(raw.get("rain_days", {})),
             areas={
                 sub_id: AreaState.from_dict(area_raw)
                 for sub_id, area_raw in raw.get("areas", {}).items()
@@ -361,6 +372,7 @@ class QuenchRuntime:
             "week_id": self.state.week_id,
             "rain_closed": self.state.rain_closed,
             "rain_last": self.state.rain_last,
+            "rain_days": self.state.rain_days,
             "areas": {sub_id: vars(a) for sub_id, a in self.state.areas.items()},
         }
 
@@ -400,10 +412,12 @@ class QuenchRuntime:
         value = _float(state.state)
         if value is None:
             return
-        if value < self.state.rain_last - 0.05:
+        reset = value < self.state.rain_last - 0.05
+        if reset:
             # Il sensore giornaliero si è azzerato: chiudo il giorno.
             self.state.rain_closed += self.state.rain_last
         self.state.rain_last = value
+        _record_rain_day(self.state.rain_days, dt_util.now().date(), value, reset)
 
     @callback
     def _on_rain(self, event: Event[EventStateChangedData]) -> None:
@@ -497,9 +511,54 @@ class QuenchRuntime:
         await self.async_refresh_inputs()
 
     async def async_refresh_inputs(self) -> None:
+        if self.rain_rolling:
+            await self._async_seed_rain_days()
         self.live.ref_temperature = await self._async_reference_temperature()
         self.live.rain_forecast = await self._async_rain_forecast()
         self.async_changed()
+
+    async def _async_seed_rain_days(self) -> None:
+        """Riempie dai dati del recorder i giorni passati che Quench non ha visto.
+
+        Serve dopo l'installazione o quando si passa alla finestra di 7 giorni:
+        senza, per una settimana mancherebbe la pioggia caduta prima.
+        """
+        entity_id = self.plant_config.get(CONF_RAIN_SENSOR)
+        if not entity_id:
+            return
+        today = dt_util.now().date()
+        missing = [
+            today - timedelta(days=n) for n in range(1, 7)
+            if (today - timedelta(days=n)).isoformat() not in self.state.rain_days
+        ]
+        if not missing:
+            return
+        try:
+            from homeassistant.components.recorder import get_instance
+            from homeassistant.components.recorder.statistics import (
+                statistics_during_period,
+            )
+
+            end = dt_util.start_of_local_day()
+            start = end - timedelta(days=6)
+            result = await get_instance(self.hass).async_add_executor_job(
+                statistics_during_period,
+                self.hass, start, end, {entity_id}, "day", None, {"change"},
+            )
+        except Exception as err:  # recorder assente o senza statistiche
+            _LOGGER.debug("Statistiche della pioggia non disponibili: %s", err)
+            return
+        for row in result.get(entity_id, []):
+            start_ts = row.get("start")
+            change = row.get("change")
+            if start_ts is None or change is None:
+                continue
+            when = dt_util.as_local(
+                start_ts if isinstance(start_ts, datetime)
+                else dt_util.utc_from_timestamp(start_ts)
+            ).date()
+            if when in missing:
+                self.state.rain_days[when.isoformat()] = round(max(0.0, change), 1)
 
     async def _async_reference_temperature(self) -> float | None:
         cfg = self.plant_config
@@ -713,3 +772,31 @@ class QuenchRuntime:
 
     def unit_of(self, subentry_id: str) -> str:
         return self.areas[subentry_id].data.get(CONF_UNIT, UNIT_MM)
+
+
+def _record_rain_day(days: dict[str, float], today: date, value: float, reset: bool) -> None:
+    """Segna la lettura del sensore giornaliero come pioggia di oggi.
+
+    Subito dopo mezzanotte il sensore può mostrare ancora il totale di ieri:
+    finché non si azzera, quella lettura non viene attribuita a oggi.
+    """
+    key = today.isoformat()
+    yesterday = (today - timedelta(days=1)).isoformat()
+    if (
+        not reset
+        and key not in days
+        and value > 0
+        and abs(value - days.get(yesterday, -1.0)) < 0.05
+    ):
+        return
+    days[key] = round(max(0.0, value), 1)
+    oldest = (today - timedelta(days=8)).isoformat()
+    for old in [d for d in days if d < oldest]:
+        del days[old]
+
+
+def _rain_last_days(days: dict[str, float], today: date, count: int) -> float:
+    """Pioggia degli ultimi `count` giorni di calendario, oggi compreso."""
+    first = (today - timedelta(days=count - 1)).isoformat()
+    last = today.isoformat()
+    return sum(v for d, v in days.items() if first <= d <= last)

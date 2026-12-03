@@ -82,7 +82,9 @@ Events: `quench_run_started`, `quench_run_finished`, `quench_skipped`,
 1. The reference temperature comes from the recorder's daily statistics of
    the temperature sensor (yesterday's max, or the 3 or 7 day mean).
 2. The table turns it into the weekly need, converted to each area's unit.
-3. Rain this week and the water already given are subtracted.
+3. The rain and the water already given this week are subtracted. Rain is
+   counted since Monday by default, or over the last 7 days if you pick that
+   in the Admin view, so a wet weekend still counts early in the week.
 4. What's left becomes the run, unless something stops it. The checks go in
    this order: automatic irrigation off, pause, area disabled, rain forecast,
    need already covered, run shorter than the minimum. The run is capped at
@@ -94,7 +96,7 @@ Weekly totals restart on Monday.
 
 | Device | Entities |
 |---|---|
-| System | Status, Automatic irrigation, Pause (days), Reference temperature, Table value, Rain this week, Rain forecast today |
+| System | Status, Automatic irrigation, Pause (days), Reference temperature, Table value, Rain in the balance, Rain forecast today |
 | Each area | Watered this week, Weekly need, Remaining need, Need covered, Quench run, Decision, Last watering, Last run duration, Quench at last run, Decision at last run, Area enabled, Manual duration, Manual start |
 
 When a real run starts, Quench stores the decision it had at that moment

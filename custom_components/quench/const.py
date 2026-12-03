@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "quench"
 PLATFORMS = ["sensor", "switch", "number", "button"]
-VERSION = "0.9.5"
+VERSION = "0.10.0"
 
 SUBENTRY_AREA = "area"
 
@@ -19,6 +19,10 @@ CONF_RAIN_24H_SENSOR = "rain_24h_sensor"
 CONF_LANGUAGE = "language"  # auto, it, en: dashboard e nomi delle entità
 LANGUAGES = ["auto", "it", "en"]
 CONF_RAIN_WEEK_SENSOR = "rain_week_sensor"  # se presente sostituisce il conteggio interno
+CONF_RAIN_WINDOW = "rain_window"  # finestra della pioggia contata nel bilancio
+RAIN_WINDOW_WEEK = "week"  # da lunedì 00:00 (o il sensore settimanale)
+RAIN_WINDOW_ROLLING = "rolling_7d"  # ultimi 7 giorni, oggi compreso
+RAIN_WINDOWS = [RAIN_WINDOW_WEEK, RAIN_WINDOW_ROLLING]
 
 TEMP_REF_MAX_YESTERDAY = "max_yesterday"
 TEMP_REF_MEAN_3D = "mean_3d"

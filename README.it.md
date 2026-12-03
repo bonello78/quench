@@ -86,7 +86,9 @@ Eventi: `quench_run_started`, `quench_run_finished`, `quench_skipped`,
    recorder (massima di ieri, oppure media di 3 o 7 giorni).
 2. La tabella la trasforma nel fabbisogno settimanale, convertito
    nell'unità di ogni area.
-3. Si tolgono la pioggia della settimana e l'acqua già data.
+3. Si tolgono la pioggia e l'acqua già data nella settimana. La pioggia si
+   conta da lunedì, oppure sugli ultimi 7 giorni se lo scegli nella vista
+   Admin: così un weekend di pioggia vale anche a inizio settimana.
 4. Quello che resta diventa il run, salvo uno stop. I controlli seguono
    quest'ordine: irrigazione automatica spenta, pausa, area disattivata,
    pioggia prevista, fabbisogno già coperto, run sotto la durata minima. Il
@@ -98,7 +100,7 @@ I totali settimanali ripartono il lunedì.
 
 | Dispositivo | Entità |
 |---|---|
-| Impianto | Stato, Irrigazione automatica, Pausa (giorni), Temperatura di riferimento, Valore tabella, Pioggia settimana, Pioggia prevista oggi |
+| Impianto | Stato, Irrigazione automatica, Pausa (giorni), Temperatura di riferimento, Valore tabella, Pioggia nel bilancio, Pioggia prevista oggi |
 | Ogni area | Irrigato settimana, Fabbisogno settimana, Fabbisogno residuo, Copertura fabbisogno, Run Quench, Decisione, Ultima irrigazione, Durata ultimo run, Quench all'ultimo run, Decisione all'ultimo run, Area abilitata, Durata manuale, Avvio manuale |
 
 Quando parte un run reale, Quench si segna la decisione che aveva in quel
