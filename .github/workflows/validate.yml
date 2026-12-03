@@ -23,8 +23,6 @@ jobs:
       - uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
         with:
           category: integration
-          # Il logo è nella cartella brand/ dell'integrazione (HA 2026.3+).
-          ignore: brands
 
   audit:
     runs-on: ubuntu-latest
