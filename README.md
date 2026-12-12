@@ -147,7 +147,7 @@ strategy:
 - [x] 0.3 — dashboard with Indicators, Statistics and Admin views; setup moved out of the config flow
 - [x] 0.4 — schedule, active mode (queue, series/parallel, safety), services, events
 - [x] 0.9 — polish: icons, diagnostics, screenshots, docs
-- [ ] 1.0 — Marketplace catalog listing
+- [x] 1.0 — stable release, submitted to the Marketplace catalog
 
 ## Security
 

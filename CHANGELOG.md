@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0
+
+First stable release. Quench has been running in shadow mode next to the old Node-RED flows, and active mode has been tested on a real valve cycle. No functional changes.
+
 ## 0.11.1
 
 - Entity IDs are now always built from the English names, whatever the language chosen for Quench: `switch.<plant>_winter_mode`, `sensor.<area>_watered_this_week` and so on. Only display names follow the language. Before, an entity created after picking a language got its ID in that language
