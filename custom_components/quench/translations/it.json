@@ -63,7 +63,7 @@
           "idle": "In attesa",
           "running": "In irrigazione",
           "paused": "In pausa",
-          "disabled": "Disattivato"
+          "winter": "Inverno"
         }
       },
       "week_total": {
@@ -106,7 +106,7 @@
         "name": "Decisione",
         "state": {
           "run": "Irrigherebbe",
-          "disabled": "Irrigazione automatica spenta",
+          "winter": "Modalità inverno",
           "paused": "In pausa",
           "area_disabled": "Area disattivata",
           "rain_recent": "Pioggia nelle ultime 24 ore",
@@ -121,7 +121,7 @@
         "name": "Decisione all'ultimo run",
         "state": {
           "run": "Irrigherebbe",
-          "disabled": "Irrigazione automatica spenta",
+          "winter": "Modalità inverno",
           "paused": "In pausa",
           "area_disabled": "Area disattivata",
           "rain_recent": "Pioggia nelle ultime 24 ore",
@@ -136,7 +136,7 @@
         "name": "Ultimo salto",
         "state": {
           "run": "Irrigherebbe",
-          "disabled": "Irrigazione automatica spenta",
+          "winter": "Modalità inverno",
           "paused": "In pausa",
           "area_disabled": "Area disattivata",
           "rain_recent": "Pioggia nelle ultime 24 ore",
@@ -159,8 +159,8 @@
       }
     },
     "switch": {
-      "master": {
-        "name": "Irrigazione automatica"
+      "winter_mode": {
+        "name": "Modalità inverno"
       },
       "area_enabled": {
         "name": "Area abilitata"
@@ -226,6 +226,12 @@
   "exceptions": {
     "unknown_area": {
       "message": "Area Quench non trovata: {area}"
+    }
+  },
+  "issues": {
+    "legacy_switch": {
+      "title": "Lo switch «Irrigazione automatica» non esiste più",
+      "description": "Dalla 0.11 Quench ha la «Modalità inverno» al posto di «Irrigazione automatica», e la logica è invertita: accendere l'automatica equivale a spegnere l'inverno. Lo switch vecchio ({entity_id}) è ancora citato in: {files}. Punta quei riferimenti al nuovo switch Modalità inverno. Questo avviso si chiude da solo quando non ne restano."
     }
   }
 }

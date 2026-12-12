@@ -26,12 +26,12 @@
           "rain_forecast": "mdi:weather-rainy",
           "rain_recent": "mdi:weather-pouring",
           "paused": "mdi:pause-circle-outline",
-          "disabled": "mdi:water-off-outline",
+          "winter": "mdi:snowflake",
           "area_disabled": "mdi:water-off-outline"
         }
       },
       "next_scheduled": { "default": "mdi:calendar-clock" },
-      "last_skip": { "default": "mdi:skip-next" },
+      "last_skip": { "default": "mdi:skip-next", "state": { "winter": "mdi:snowflake" } },
       "mode": {
         "default": "mdi:eye-outline",
         "state": { "active": "mdi:play-network-outline" }
@@ -42,7 +42,7 @@
       "compare_reason": { "default": "mdi:head-question-outline" }
     },
     "switch": {
-      "master": { "default": "mdi:sprinkler-variant", "state": { "off": "mdi:water-off-outline" } },
+      "winter_mode": { "default": "mdi:snowflake-off", "state": { "on": "mdi:snowflake" } },
       "area_enabled": { "default": "mdi:check-circle-outline", "state": { "off": "mdi:close-circle-outline" } }
     },
     "number": {

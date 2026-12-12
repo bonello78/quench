@@ -86,17 +86,35 @@ Events: `quench_run_started`, `quench_run_finished`, `quench_skipped`,
    counted since Monday by default, or over the last 7 days if you pick that
    in the Admin view, so a wet weekend still counts early in the week.
 4. What's left becomes the run, unless something stops it. The checks go in
-   this order: automatic irrigation off, pause, area disabled, rain forecast,
+   this order: winter mode, pause, area disabled, rain forecast,
    need already covered, run shorter than the minimum. The run is capped at
    the area's maximum duration.
 
 Weekly totals restart on Monday.
 
+## Winter mode
+
+Turn on the **Winter mode** switch when the garden is shut down for the
+season. While it is on, Quench opens no valve and simulates no run, in every
+area and in both modes. Nothing turns it on or off but you: there is no
+temperature or date threshold.
+
+- At each scheduled time every area logs a skip with the reason `winter`, and
+  the dashboard shows a banner at the top of Indicators.
+- Manual start still works, and so does Stop all. Water given by hand, or by
+  another system on a shadow area, is still counted.
+- Turning it on stops a scheduled run that is in progress (the water given so
+  far is counted). A manual run finishes. Turning it off does not make up for
+  the runs that were skipped.
+- A pending *Skip next* waits and is used on the first run after winter. The
+  pause counter keeps counting but has no effect meanwhile.
+- It survives restarts, and fires `quench_winter_mode_changed` with `enabled`.
+
 ## Entities
 
 | Device | Entities |
 |---|---|
-| System | Status, Automatic irrigation, Pause (days), Reference temperature, Table value, Rain in the balance, Rain forecast today |
+| System | Status, Winter mode, Pause (days), Reference temperature, Table value, Rain in the balance, Rain forecast today |
 | Each area | Watered this week, Weekly need, Remaining need, Need covered, Quench run, Decision, Last watering, Last run duration, Quench at last run, Decision at last run, Area enabled, Manual duration, Manual start |
 
 When a real run starts, Quench stores the decision it had at that moment

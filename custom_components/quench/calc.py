@@ -12,7 +12,7 @@ from .const import (
     REASON_AREA_DISABLED,
     REASON_BELOW_MIN,
     REASON_COVERED,
-    REASON_DISABLED,
+    REASON_WINTER,
     REASON_NO_DATA,
     REASON_PAUSED,
     REASON_RAIN_FORECAST,
@@ -95,7 +95,7 @@ class Decision:
 
 def decide(
     *,
-    master: bool,
+    winter: bool,
     paused: bool,
     area_enabled: bool,
     rain_forecast: float | None,
@@ -110,8 +110,8 @@ def decide(
     max_duration: float,
 ) -> Decision:
     """Cosa farebbe Quench adesso per l'area. L'ordine dei controlli conta."""
-    if not master:
-        return Decision(REASON_DISABLED, 0)
+    if winter:
+        return Decision(REASON_WINTER, 0)
     if paused:
         return Decision(REASON_PAUSED, 0)
     if not area_enabled:

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0
+
+- New **Winter mode** switch. While it is on, Quench opens no valve and simulates no run, in every area, whatever the mode. It only turns on and off by hand. The dashboard shows a banner on top of Indicators, areas show the decision `winter`, and every skipped scheduled time is logged with that reason
+- Manual start, Stop all and the water count keep working. Turning it on closes a scheduled run in progress; a manual run finishes. A pending Skip next waits until winter mode is off
+- It survives restarts and fires `quench_winter_mode_changed`, with the user in the logbook
+- **Breaking change:** the **Automatic irrigation** switch is gone, replaced by Winter mode with the logic inverted. Automatic irrigation on becomes winter mode off, and off becomes on. Automations, scripts and dashboards that use the old switch stop working: to turn automatic irrigation on, turn winter mode off. Quench opens a repair issue listing where the old switch is still mentioned, and closes it once nothing is left
+- The plant status and the "skipped" reason `disabled` are now `winter`
+
 ## 0.10.0
 
 - New option in the Admin view: **Rain counted in the balance**. "Current week" works as before (since Monday, or the weekly sensor). "Last 7 days" counts the rain of the last 7 days including today, so a wet weekend still reduces watering early in the week. On last season's data this saved 244 of 2494 minutes on the lawn

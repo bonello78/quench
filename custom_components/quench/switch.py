@@ -1,4 +1,4 @@
-"""Switch: irrigazione automatica (impianto) e area abilitata."""
+"""Switch: modalità inverno (impianto) e area abilitata."""
 
 from __future__ import annotations
 
@@ -19,26 +19,30 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     runtime = entry.runtime_data
-    async_add_entities([MasterSwitch(runtime)])
+    async_add_entities([WinterModeSwitch(runtime)])
     for sub_id, sub in runtime.areas.items():
         async_add_entities([AreaEnabledSwitch(runtime, sub)], config_subentry_id=sub_id)
 
 
-class MasterSwitch(PlantEntity, SwitchEntity):
+class WinterModeSwitch(PlantEntity, SwitchEntity):
+    """Acceso: impianto fermo, nessun automatismo finché non lo spegni tu."""
+
     def __init__(self, runtime) -> None:
-        super().__init__(runtime, "master")
+        super().__init__(runtime, "winter_mode")
 
     @property
     def is_on(self) -> bool:
-        return self.runtime.state.master
+        return self.runtime.state.winter
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"since": self.runtime.state.winter_since}
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        self.runtime.state.master = True
-        self.runtime.async_changed()
+        self.runtime.set_winter(True, self._context)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        self.runtime.state.master = False
-        self.runtime.async_changed()
+        self.runtime.set_winter(False, self._context)
 
 
 class AreaEnabledSwitch(AreaEntity, SwitchEntity):

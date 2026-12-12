@@ -100,11 +100,11 @@ async def test_dry_run_never_switches(ready, hass: HomeAssistant):
 
 
 async def test_state_persists_across_reload(ready, hass: HomeAssistant):
-    master = ready.eid("master")
-    await hass.services.async_call("switch", "turn_off", {"entity_id": master}, blocking=True)
+    winter = ready.eid("winter_mode")
+    await hass.services.async_call("switch", "turn_on", {"entity_id": winter}, blocking=True)
     assert await hass.config_entries.async_reload(ready.entry.entry_id)
     await hass.async_block_till_done()
-    assert hass.states.get(master).state == "off"
+    assert hass.states.get(winter).state == "on"
 
 
 async def test_devices_hierarchy(ready, hass: HomeAssistant):

@@ -90,17 +90,34 @@ Eventi: `quench_run_started`, `quench_run_finished`, `quench_skipped`,
    conta da lunedì, oppure sugli ultimi 7 giorni se lo scegli nella vista
    Admin: così un weekend di pioggia vale anche a inizio settimana.
 4. Quello che resta diventa il run, salvo uno stop. I controlli seguono
-   quest'ordine: irrigazione automatica spenta, pausa, area disattivata,
+   quest'ordine: modalità inverno, pausa, area disattivata,
    pioggia prevista, fabbisogno già coperto, run sotto la durata minima. Il
    run non supera mai la durata massima dell'area.
 
 I totali settimanali ripartono il lunedì.
 
+## Modalità inverno
+
+Accendi lo switch **Modalità inverno** quando l'impianto si ferma per la
+stagione. Finché è accesa Quench non apre nessuna valvola e non simula nessun
+run, in tutte le aree e in entrambe le modalità. La accendi e la spegni solo
+tu: non dipende da temperatura o data.
+
+- Agli orari del programma ogni area registra un salto con motivo `winter`, e
+  la dashboard mostra un avviso in testa agli Indicatori.
+- L'avvio manuale funziona ancora, come Ferma tutto. L'acqua data a mano, o da
+  un altro sistema su un'area in ombra, viene contata.
+- Accenderla ferma un run programmato in corso (l'acqua data fin lì si
+  conta). Un run manuale finisce. Spegnerla non recupera i run saltati.
+- Un *Salta il prossimo* già chiesto aspetta e si usa al primo run dopo
+  l'inverno. Il conto della pausa continua ma non ha effetto.
+- Resta dopo i riavvii e lancia `quench_winter_mode_changed` con `enabled`.
+
 ## Entità
 
 | Dispositivo | Entità |
 |---|---|
-| Impianto | Stato, Irrigazione automatica, Pausa (giorni), Temperatura di riferimento, Valore tabella, Pioggia nel bilancio, Pioggia prevista oggi |
+| Impianto | Stato, Modalità inverno, Pausa (giorni), Temperatura di riferimento, Valore tabella, Pioggia nel bilancio, Pioggia prevista oggi |
 | Ogni area | Irrigato settimana, Fabbisogno settimana, Fabbisogno residuo, Copertura fabbisogno, Run Quench, Decisione, Ultima irrigazione, Durata ultimo run, Quench all'ultimo run, Decisione all'ultimo run, Area abilitata, Durata manuale, Avvio manuale |
 
 Quando parte un run reale, Quench si segna la decisione che aveva in quel

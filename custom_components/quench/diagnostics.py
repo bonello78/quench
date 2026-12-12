@@ -33,7 +33,8 @@ async def async_get_config_entry_diagnostics(
             for sub_id, sub in runtime.areas.items()
         },
         "plant_state": {
-            "master": runtime.state.master,
+            "winter_mode": runtime.state.winter,
+            "since": runtime.state.winter_since,
             "pause_until": runtime.state.pause_until,
             "week_id": runtime.state.week_id,
             "rain_week": runtime.rain_week,

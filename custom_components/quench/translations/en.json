@@ -63,7 +63,7 @@
           "idle": "Idle",
           "running": "Watering",
           "paused": "Paused",
-          "disabled": "Disabled"
+          "winter": "Winter"
         }
       },
       "week_total": {
@@ -106,7 +106,7 @@
         "name": "Decision",
         "state": {
           "run": "Would water",
-          "disabled": "Automatic irrigation off",
+          "winter": "Winter mode",
           "paused": "Paused",
           "area_disabled": "Area disabled",
           "rain_recent": "Rain in the last 24 hours",
@@ -121,7 +121,7 @@
         "name": "Decision at last run",
         "state": {
           "run": "Would water",
-          "disabled": "Automatic irrigation off",
+          "winter": "Winter mode",
           "paused": "Paused",
           "area_disabled": "Area disabled",
           "rain_recent": "Rain in the last 24 hours",
@@ -136,7 +136,7 @@
         "name": "Last skip",
         "state": {
           "run": "Would water",
-          "disabled": "Automatic irrigation off",
+          "winter": "Winter mode",
           "paused": "Paused",
           "area_disabled": "Area disabled",
           "rain_recent": "Rain in the last 24 hours",
@@ -159,8 +159,8 @@
       }
     },
     "switch": {
-      "master": {
-        "name": "Automatic irrigation"
+      "winter_mode": {
+        "name": "Winter mode"
       },
       "area_enabled": {
         "name": "Area enabled"
@@ -226,6 +226,12 @@
   "exceptions": {
     "unknown_area": {
       "message": "Quench area not found: {area}"
+    }
+  },
+  "issues": {
+    "legacy_switch": {
+      "title": "The \"Automatic irrigation\" switch is gone",
+      "description": "Since 0.11 Quench has \"Winter mode\" instead of \"Automatic irrigation\", with the logic inverted: turning automatic irrigation on is the same as turning winter mode off. The old switch ({entity_id}) is still mentioned in: {files}. Point those references to the new winter mode switch. This notice closes by itself once none are left."
     }
   }
 }

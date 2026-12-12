@@ -13,7 +13,7 @@
  * Solo card native, più la card di configurazione custom:quench-admin-card.
  */
 
-const VERSION = "0.10.0";
+const VERSION = "0.11.0";
 
 /* ------------------------------------------------------------------ testi */
 
@@ -23,7 +23,9 @@ const LABELS = {
     statistics: "Statistiche",
     admin: "Admin",
     status: "Stato",
-    master: "Irrigazione automatica",
+    winterMode: "Modalità inverno",
+    winterSince: "Modalità inverno attiva dal",
+    winterOff: "Spegni la modalità inverno",
     pause: "Pausa",
     refTemp: "Temperatura di riferimento",
     tableValue: "Valore tabella",
@@ -155,7 +157,9 @@ const LABELS = {
     statistics: "Statistics",
     admin: "Admin",
     status: "Status",
-    master: "Automatic irrigation",
+    winterMode: "Winter mode",
+    winterSince: "Winter mode on since",
+    winterOff: "Turn winter mode off",
     pause: "Pause",
     refTemp: "Reference temp.",
     tableValue: "Table value",
@@ -330,14 +334,44 @@ const graph = (title, entities, hours = 720) =>
     ? [{ type: "history-graph", title, hours_to_show: hours, entities: entities.filter(Boolean) }]
     : [];
 
+// Avviso in testa quando la modalità inverno è accesa: solo card di base di HA.
+function winterBanner(entity, L) {
+  if (!entity) return [];
+  return [
+    {
+      type: "conditional",
+      conditions: [{ condition: "state", entity, state: "on" }],
+      card: {
+        type: "vertical-stack",
+        cards: [
+          {
+            type: "markdown",
+            content: `❄️ **${L.winterSince}** {{ as_timestamp(state_attr('${entity}', 'since')) | timestamp_custom('%d/%m/%Y %H:%M') }}`,
+          },
+          {
+            type: "button",
+            entity,
+            name: L.winterOff,
+            icon: "mdi:snowflake-off",
+            show_state: false,
+            tap_action: { action: "perform-action", perform_action: "switch.turn_off", target: { entity_id: entity } },
+          },
+        ],
+      },
+      grid_options: { columns: 12 },
+    },
+  ];
+}
+
 function plantIndicators(p, L) {
   const e = p.e;
   return {
     type: "grid",
     cards: [
       { type: "heading", heading: p.name, heading_style: "title", icon: "mdi:water" },
+      ...winterBanner(e.winter_mode, L),
       ...tile(e.status, L.status, half),
-      ...tile(e.master, L.master, half),
+      ...tile(e.winter_mode, L.winterMode, half),
       ...tile(e.ref_temperature, L.refTemp, half),
       ...tile(e.table_value, L.tableValue, half),
       ...tile(e.rain_week, L.rainWeek, half),

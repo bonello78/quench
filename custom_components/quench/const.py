@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "quench"
 PLATFORMS = ["sensor", "switch", "number", "button"]
-VERSION = "0.10.0"
+VERSION = "0.11.0"
 
 SUBENTRY_AREA = "area"
 
@@ -71,7 +71,7 @@ DEFAULT_RAIN_SKIP = 3.0
 
 # --- Motivi della decisione ---
 REASON_RUN = "run"
-REASON_DISABLED = "disabled"
+REASON_WINTER = "winter"
 REASON_PAUSED = "paused"
 REASON_AREA_DISABLED = "area_disabled"
 REASON_RAIN_FORECAST = "rain_forecast"
@@ -82,7 +82,7 @@ REASON_NO_DATA = "no_data"
 REASON_SKIP_NEXT = "skip_next"  # salto chiesto a mano per il prossimo run
 REASONS = [
     REASON_RUN,
-    REASON_DISABLED,
+    REASON_WINTER,
     REASON_PAUSED,
     REASON_AREA_DISABLED,
     REASON_RAIN_RECENT,
@@ -108,13 +108,15 @@ EVENT_RUN_STARTED = f"{DOMAIN}_run_started"
 EVENT_RUN_FINISHED = f"{DOMAIN}_run_finished"
 EVENT_SKIPPED = f"{DOMAIN}_skipped"
 EVENT_SHADOW_RUN = f"{DOMAIN}_shadow_run"
+EVENT_WINTER_CHANGED = f"{DOMAIN}_winter_mode_changed"
 
 # --- Persistenza ---
 STORAGE_VERSION = 1
+ENTRY_VERSION = 2  # 2: "Irrigazione automatica" sostituita da "Modalità inverno"
 SIGNAL_UPDATE = f"{DOMAIN}_update_{{entry_id}}"
 
 # --- Chiavi di stato ---
 STATE_IDLE = "idle"
 STATE_RUNNING = "running"
 STATE_PAUSED = "paused"
-STATE_DISABLED = "disabled"
+STATE_WINTER = "winter"
