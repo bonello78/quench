@@ -19,7 +19,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.core import Context, Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
     async_track_state_change_event,
@@ -62,15 +62,17 @@ from .const import (
     EVAL_INTERVAL_MIN,
     EVENT_SHADOW_RUN,
     EVENT_SKIPPED,
+    EVENT_WINTER_CHANGED,
     MODE_ACTIVE,
     MODE_SHADOW,
     REASON_RUN,
+    REASON_WINTER,
     REASON_SKIP_NEXT,
     SIGNAL_UPDATE,
-    STATE_DISABLED,
     STATE_IDLE,
     STATE_PAUSED,
     STATE_RUNNING,
+    STATE_WINTER,
     STORAGE_VERSION,
     SUBENTRY_AREA,
     TEMP_REF_MAX_YESTERDAY,
@@ -156,7 +158,10 @@ class AreaLive:
 class PlantState:
     """Persistito."""
 
-    master: bool = True
+    winter: bool = False  # modalità inverno: nessun automatismo
+    winter_since: str | None = None
+    # Switch "Irrigazione automatica" di prima della 0.11, finché i riferimenti non spariscono
+    legacy_entity: str | None = None
     pause_until: str | None = None  # data ISO, esclusa
     week_id: str | None = None
     rain_closed: float = 0.0  # pioggia dei giorni chiusi della settimana
@@ -252,10 +257,28 @@ class QuenchRuntime:
             (dt_util.now().date() + timedelta(days=days)).isoformat() if days > 0 else None
         )
 
+    @callback
+    def set_winter(self, enabled: bool, context: Context | None = None) -> None:
+        """Accende o spegne la modalità inverno. Non ricarica niente."""
+        if enabled == self.state.winter:
+            return
+        self.state.winter = enabled
+        self.state.winter_since = dt_util.now().isoformat() if enabled else None
+        if enabled:
+            # Chiude subito un run programmato in corso; quello a mano finisce.
+            self.executor.stop_scheduled()
+        _LOGGER.info("Quench: modalità inverno %s", "accesa" if enabled else "spenta")
+        self.hass.bus.async_fire(
+            EVENT_WINTER_CHANGED,
+            {"entry_id": self.entry.entry_id, "enabled": enabled},
+            context=context,
+        )
+        self.async_changed()
+
     @property
     def status(self) -> str:
-        if not self.state.master:
-            return STATE_DISABLED
+        if self.state.winter:
+            return STATE_WINTER
         if self.pause_days_left > 0:
             return STATE_PAUSED
         if self.executor.current or any(live.running for live in self.area_live.values()):
@@ -348,9 +371,19 @@ class QuenchRuntime:
         await self.async_refresh_inputs()
 
     async def _async_load(self) -> None:
-        raw = await self._store.async_load() or {}
+        try:
+            raw = await self._store.async_load() or {}
+        except Exception as err:  # storage illeggibile: si riparte da spenta
+            _LOGGER.warning("Quench: storage illeggibile (%s), modalità inverno spenta", err)
+            raw = {}
+        else:
+            if not raw and self.areas:
+                _LOGGER.warning("Quench: storage mancante, modalità inverno spenta")
+        winter = raw.get("winter", False)
         self.state = PlantState(
-            master=raw.get("master", True),
+            winter=winter,
+            winter_since=raw.get("winter_since") if winter else None,
+            legacy_entity=raw.get("legacy_entity"),
             pause_until=raw.get("pause_until"),
             week_id=raw.get("week_id"),
             rain_closed=raw.get("rain_closed", 0.0),
@@ -367,7 +400,9 @@ class QuenchRuntime:
 
     def _data_to_save(self) -> dict[str, Any]:
         return {
-            "master": self.state.master,
+            "winter": self.state.winter,
+            "winter_since": self.state.winter_since,
+            "legacy_entity": self.state.legacy_entity,
             "pause_until": self.state.pause_until,
             "week_id": self.state.week_id,
             "rain_closed": self.state.rain_closed,
@@ -673,7 +708,7 @@ class QuenchRuntime:
             live.residual, live.coverage = bal.residual, bal.coverage
 
             decision = calc.decide(
-                master=self.state.master,
+                winter=self.state.winter,
                 paused=paused,
                 area_enabled=area.enabled,
                 rain_forecast=self.live.rain_forecast,
@@ -687,7 +722,7 @@ class QuenchRuntime:
                 min_duration=data.get(CONF_MIN_DURATION, DEFAULT_MIN_DURATION),
                 max_duration=data.get(CONF_MAX_DURATION, DEFAULT_MAX_DURATION),
             )
-            if area.skip_next:
+            if area.skip_next and not self.state.winter:
                 # Il prossimo run in programma verrà saltato: la decisione lo dice subito.
                 decision = calc.Decision(REASON_SKIP_NEXT, 0)
             live.reason, live.minutes = decision.reason, decision.minutes
@@ -711,7 +746,10 @@ class QuenchRuntime:
         self._evaluate()
         live = self.live_for(sub_id)
 
-        if area.skip_next:
+        if self.state.winter:
+            # Inverno vince su tutto, anche su skip_next: resta in attesa.
+            self._record_skip(sub_id, REASON_WINTER)
+        elif area.skip_next:
             area.skip_next = False
             self._record_skip(sub_id, REASON_SKIP_NEXT)
         elif live.reason != REASON_RUN:

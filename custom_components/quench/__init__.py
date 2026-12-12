@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 import inspect
+from datetime import timedelta
 import logging
 from pathlib import Path
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN, PLATFORMS, STRATEGY_URL, VERSION
 from . import services, websocket
+from .migration import async_check_legacy, async_migrate_entry
 from .runtime import QuenchRuntime
 
 _LOGGER = logging.getLogger(__name__)
@@ -55,7 +58,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: QuenchConfigEntry) -> bo
     await runtime.async_start()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
+    await _async_watch_legacy(hass, entry)
     return True
+
+
+async def _async_watch_legacy(hass: HomeAssistant, entry: QuenchConfigEntry) -> None:
+    """Finché qualcosa usa ancora lo switch vecchio c'è una riparazione, che si chiude da sola."""
+    if not await async_check_legacy(hass, entry):
+        return
+
+    async def recheck(_now) -> None:
+        await async_check_legacy(hass, entry)
+
+    entry.async_on_unload(async_track_time_interval(hass, recheck, timedelta(hours=6)))
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: QuenchConfigEntry) -> bool:

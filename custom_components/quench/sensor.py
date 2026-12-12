@@ -28,11 +28,12 @@ from homeassistant.const import EntityCategory
 from . import QuenchConfigEntry
 from .const import (
     AREA_MODES,
+    REASON_WINTER,
     REASONS,
-    STATE_DISABLED,
     STATE_IDLE,
     STATE_PAUSED,
     STATE_RUNNING,
+    STATE_WINTER,
     UNIT_MM,
 )
 from .entity import AreaEntity, PlantEntity
@@ -60,7 +61,7 @@ PLANT_SENSORS: tuple[PlantSensorDescription, ...] = (
         key="status",
         translation_key="status",
         device_class=SensorDeviceClass.ENUM,
-        options=[STATE_IDLE, STATE_RUNNING, STATE_PAUSED, STATE_DISABLED],
+        options=[STATE_IDLE, STATE_RUNNING, STATE_PAUSED, STATE_WINTER],
         value_fn=lambda r: r.status,
     ),
     PlantSensorDescription(
@@ -184,6 +185,7 @@ AREA_SENSORS: tuple[AreaSensorDescription, ...] = (
         attrs_fn=lambda r, s: {
             "skip_next": r.area_state(s).skip_next,
             "mode": r.mode_of(s),
+            "blocked_by": REASON_WINTER if r.state.winter else None,
         },
     ),
     AreaSensorDescription(

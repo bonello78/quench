@@ -80,6 +80,17 @@ class Executor:
         self.abort_current()
 
     @callback
+    def stop_scheduled(self) -> None:
+        """Modalità inverno: toglie i run programmati, lascia quelli a mano.
+
+        Il run programmato in corso viene chiuso: lo switch si spegne e l'acqua
+        data fin lì viene contata, come per qualsiasi interruzione.
+        """
+        self.queue[:] = [j for j in self.queue if j.source != "scheduled"]
+        if self.current is not None and self.current.source == "scheduled":
+            self.abort_current()
+
+    @callback
     def abort_current(self) -> None:
         if self.current is None:
             return

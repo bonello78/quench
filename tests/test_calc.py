@@ -32,7 +32,7 @@ def test_balance():
 
 def _decide(**kw):
     base = dict(
-        master=True, paused=False, area_enabled=True, rain_forecast=None,
+        winter=False, paused=False, area_enabled=True, rain_forecast=None,
         rain_skip_threshold=3, residual=6, unit="mm", rate=12,
         min_duration=2, max_duration=60,
     )
@@ -42,7 +42,8 @@ def _decide(**kw):
 
 def test_decide_order():
     assert _decide().reason == "run" and _decide().minutes == 30
-    assert _decide(master=False).reason == "disabled"
+    assert _decide(winter=True).reason == "winter"
+    assert _decide(winter=True, paused=True, area_enabled=False).reason == "winter"
     assert _decide(paused=True).reason == "paused"
     assert _decide(area_enabled=False).reason == "area_disabled"
     assert _decide(rain_forecast=5).reason == "rain_forecast"

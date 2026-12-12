@@ -21,14 +21,14 @@ from homeassistant.const import CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
-from .const import DEFAULT_NAME, DOMAIN, SUBENTRY_AREA
+from .const import DEFAULT_NAME, DOMAIN, ENTRY_VERSION, SUBENTRY_AREA
 from .validation import PLANT_DEFAULTS
 
 
 class QuenchConfigFlow(ConfigFlow, domain=DOMAIN):
     """Creazione dell'impianto: basta il nome."""
 
-    VERSION = 1
+    VERSION = ENTRY_VERSION
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:

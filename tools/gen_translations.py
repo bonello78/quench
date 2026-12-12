@@ -63,10 +63,10 @@ T = {
         "s_idle": "In attesa",
         "s_running": "In irrigazione",
         "s_paused": "In pausa",
-        "s_disabled": "Disattivato",
+        "s_winter": "Inverno",
         "e_week_total": "Irrigato settimana",
         "e_last_run": "Ultima irrigazione",
-        "e_master": "Irrigazione automatica",
+        "e_winter_mode": "Modalità inverno",
         "e_area_enabled": "Area abilitata",
         "e_pause_days": "Pausa",
         "e_manual_duration": "Durata manuale",
@@ -86,7 +86,7 @@ T = {
         "e_compare_minutes": "Quench all'ultimo run",
         "e_compare_reason": "Decisione all'ultimo run",
         "r_run": "Irrigherebbe",
-        "r_disabled": "Irrigazione automatica spenta",
+        "r_winter": "Modalità inverno",
         "r_paused": "In pausa",
         "r_area_disabled": "Area disattivata",
         "r_rain_forecast": "Pioggia prevista",
@@ -121,6 +121,8 @@ T = {
         "svc_stop_d": "Interrompe il run in corso e svuota la coda, in tutti gli impianti.",
         "svc_pause": "Pausa",
         "svc_pause_d": "Sospende l'irrigazione automatica per il numero di giorni indicato. 0 la riprende.",
+        "issue_legacy_title": "Lo switch «Irrigazione automatica» non esiste più",
+        "issue_legacy_d": "Dalla 0.11 Quench ha la «Modalità inverno» al posto di «Irrigazione automatica», e la logica è invertita: accendere l'automatica equivale a spegnere l'inverno. Lo switch vecchio ({entity_id}) è ancora citato in: {files}. Punta quei riferimenti al nuovo switch Modalità inverno. Questo avviso si chiude da solo quando non ne restano.",
         "svc_days": "Giorni",
         "exc_unknown_area": "Area Quench non trovata: {area}",
     },
@@ -173,10 +175,10 @@ T = {
         "s_idle": "Idle",
         "s_running": "Watering",
         "s_paused": "Paused",
-        "s_disabled": "Disabled",
+        "s_winter": "Winter",
         "e_week_total": "Watered this week",
         "e_last_run": "Last watering",
-        "e_master": "Automatic irrigation",
+        "e_winter_mode": "Winter mode",
         "e_area_enabled": "Area enabled",
         "e_pause_days": "Pause",
         "e_manual_duration": "Manual duration",
@@ -196,7 +198,7 @@ T = {
         "e_compare_minutes": "Quench at last run",
         "e_compare_reason": "Decision at last run",
         "r_run": "Would water",
-        "r_disabled": "Automatic irrigation off",
+        "r_winter": "Winter mode",
         "r_paused": "Paused",
         "r_area_disabled": "Area disabled",
         "r_rain_forecast": "Rain forecast",
@@ -231,12 +233,14 @@ T = {
         "svc_stop_d": "Stops the running run and clears the queue, in every system.",
         "svc_pause": "Pause",
         "svc_pause_d": "Pauses automatic irrigation for the given number of days. 0 resumes it.",
+        "issue_legacy_title": "The \"Automatic irrigation\" switch is gone",
+        "issue_legacy_d": "Since 0.11 Quench has \"Winter mode\" instead of \"Automatic irrigation\", with the logic inverted: turning automatic irrigation on is the same as turning winter mode off. The old switch ({entity_id}) is still mentioned in: {files}. Point those references to the new winter mode switch. This notice closes by itself once none are left.",
         "svc_days": "Days",
         "exc_unknown_area": "Quench area not found: {area}",
     },
 }
 
-REASONS = ["run", "disabled", "paused", "area_disabled", "rain_recent", "rain_forecast", "skip_next", "covered", "below_min", "no_data"]
+REASONS = ["run", "winter", "paused", "area_disabled", "rain_recent", "rain_forecast", "skip_next", "covered", "below_min", "no_data"]
 ERRORS = ["table_format", "table_empty", "table_duplicate"]
 AREA_ERRORS = ["table_format", "table_empty", "table_duplicate", "no_switches", "switch_in_use", "flow_rate_required", "base_value_required", "min_over_max"]
 
@@ -307,7 +311,7 @@ def build(lang: str) -> dict:
             "sensor": {
                 "status": {
                     "name": t["e_status"],
-                    "state": {s: t[f"s_{s}"] for s in ["idle", "running", "paused", "disabled"]},
+                    "state": {s: t[f"s_{s}"] for s in ["idle", "running", "paused", "winter"]},
                 },
                 "week_total": {"name": t["e_week_total"]},
                 "last_run": {"name": t["e_last_run"]},
@@ -321,7 +325,7 @@ def build(lang: str) -> dict:
                 "mode": {"name": t["e_mode"], "state": {"shadow": t["m_shadow"], "active": t["m_active"]}},
             },
             "switch": {
-                "master": {"name": t["e_master"]},
+                "winter_mode": {"name": t["e_winter_mode"]},
                 "area_enabled": {"name": t["e_area_enabled"]},
             },
             "number": {
@@ -352,6 +356,9 @@ def build(lang: str) -> dict:
             },
         },
         "exceptions": {"unknown_area": {"message": t["exc_unknown_area"]}},
+        "issues": {
+            "legacy_switch": {"title": t["issue_legacy_title"], "description": t["issue_legacy_d"]}
+        },
     }
 
 
