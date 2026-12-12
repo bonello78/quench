@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.storage import Store
-from homeassistant.util import dt as dt_util
+from homeassistant.util import dt as dt_util, slugify
 
 from .const import DOMAIN, ENTRY_VERSION, STORAGE_VERSION
 
@@ -48,7 +48,39 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _LOGGER.info(
             "Quench: migrato alla modalità inverno (%s)", "accesa" if winter else "spenta"
         )
+    if entry.version == 2:
+        _english_winter_id(hass, entry)
+        hass.config_entries.async_update_entry(entry, version=3)
     return True
+
+
+def _english_winter_id(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """0.11.0 creava lo switch con l'ID nella lingua di Quench (es. _modalita_inverno).
+
+    Lo porta a _winter_mode, ma solo se l'ID è ancora quello generato dal nome
+    tradotto: un ID scelto dall'utente resta com'è.
+    """
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_entity_id("switch", DOMAIN, f"{entry.entry_id}_winter_mode")
+    if not entity_id:
+        return
+    reg_entry = registry.async_get(entity_id)
+    object_id = entity_id.split(".", 1)[1]
+    translated = slugify(reg_entry.original_name or "")
+    if not translated or translated == "winter_mode":
+        return
+    if object_id == translated:
+        prefix = ""
+    elif object_id.endswith(f"_{translated}"):
+        prefix = object_id[: -len(translated)]
+    else:
+        return  # rinominato dall'utente
+    new_id = f"switch.{prefix}winter_mode"
+    if registry.async_get(new_id) or hass.states.get(new_id):
+        _LOGGER.warning("Quench: %s esiste già, %s resta com'è", new_id, entity_id)
+        return
+    registry.async_update_entity(entity_id, new_entity_id=new_id)
+    _LOGGER.info("Quench: %s rinominato in %s", entity_id, new_id)
 
 
 def _scan(config_dir: str, entity_id: str) -> list[str]:

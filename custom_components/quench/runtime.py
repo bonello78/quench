@@ -196,6 +196,7 @@ class QuenchRuntime:
         self.executor = Executor(hass, self)
         # Nomi delle entità nella lingua scelta in Admin; vuoto = lingua di sistema.
         self.names: dict[str, dict[str, str]] = {}
+        self.names_en: dict[str, dict[str, str]] = {}
 
     # ------------------------------------------------------------ config
 
@@ -292,26 +293,35 @@ class QuenchRuntime:
         return self.plant_config.get(CONF_LANGUAGE, "auto")
 
     async def _async_load_names(self) -> None:
-        if self.language == "auto":
-            self.names = {}
-            return
-        path = Path(__file__).parent / "translations" / f"{self.language}.json"
+        base = Path(__file__).parent / "translations"
 
-        def _read() -> dict[str, dict[str, str]]:
-            data = json.loads(path.read_text(encoding="utf-8"))
+        def _read(language: str) -> dict[str, dict[str, str]]:
+            data = json.loads((base / f"{language}.json").read_text(encoding="utf-8"))
             return {
                 platform: {key: item.get("name", "") for key, item in items.items()}
                 for platform, items in data.get("entity", {}).items()
             }
 
+        # Gli entity ID nascono sempre dai nomi inglesi, qualunque sia la lingua.
         try:
-            self.names = await self.hass.async_add_executor_job(_read)
+            self.names_en = await self.hass.async_add_executor_job(_read, "en")
+        except (OSError, ValueError) as err:
+            _LOGGER.warning("Traduzioni en non caricate: %s", err)
+            self.names_en = {}
+        if self.language == "auto":
+            self.names = {}
+            return
+        try:
+            self.names = await self.hass.async_add_executor_job(_read, self.language)
         except (OSError, ValueError) as err:
             _LOGGER.warning("Traduzioni %s non caricate: %s", self.language, err)
             self.names = {}
 
     def name_for(self, platform: str, key: str) -> str | None:
         return self.names.get(platform, {}).get(key) or None
+
+    def english_name_for(self, platform: str, key: str) -> str | None:
+        return self.names_en.get(platform, {}).get(key) or None
 
     async def async_start(self) -> None:
         await self._async_load()

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "quench"
 PLATFORMS = ["sensor", "switch", "number", "button"]
-VERSION = "0.11.0"
+VERSION = "0.11.1"
 
 SUBENTRY_AREA = "area"
 
@@ -112,7 +112,8 @@ EVENT_WINTER_CHANGED = f"{DOMAIN}_winter_mode_changed"
 
 # --- Persistenza ---
 STORAGE_VERSION = 1
-ENTRY_VERSION = 2  # 2: "Irrigazione automatica" sostituita da "Modalità inverno"
+ENTRY_VERSION = 3  # 2: "Irrigazione automatica" sostituita da "Modalità inverno"
+# 3: entity ID della modalità inverno in inglese (la 0.11.0 lo creava nella lingua di Quench)
 SIGNAL_UPDATE = f"{DOMAIN}_update_{{entry_id}}"
 
 # --- Chiavi di stato ---
