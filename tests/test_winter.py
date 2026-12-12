@@ -220,7 +220,7 @@ async def test_migration_automatic_on_means_winter_off(hass: HomeAssistant, hass
     entry, old = await _legacy_entry(hass, hass_storage, master=True)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    assert entry.version == 2
+    assert entry.version == 3
     assert er.async_get(hass).async_get(old) is None
     new = er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"{entry.entry_id}_winter_mode")
     assert hass.states.get(new).state == "off"
@@ -254,3 +254,55 @@ async def test_repair_issue_opens_and_closes(hass: HomeAssistant, hass_storage, 
     assert await async_check_legacy(hass, entry) is False
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
     assert entry.runtime_data.state.legacy_entity is None
+
+
+async def test_entity_ids_english_with_italian_names(quench, hass: HomeAssistant):
+    from .conftest import PLANT
+    """Nomi in italiano, entity ID in inglese (anche per le entità create dopo)."""
+    q = quench
+    res = await q.plant({**PLANT, "language": "it"})
+    assert res["result"]["success"], res
+    res = await q.area("Prato", PRATO)
+    assert res["result"]["success"], res
+    await hass.async_block_till_done()
+    assert q.eid("week_total", "Prato") == "sensor.prato_watered_this_week"
+    assert q.eid("manual_start", "Prato") == "button.prato_manual_start"
+    assert hass.states.get(q.eid("week_total", "Prato")).attributes["friendly_name"] == "Prato Irrigato settimana"
+
+    # Lo switch dell'impianto ricreato con la lingua già impostata.
+    registry = er.async_get(hass)
+    registry.async_remove(q.eid("winter_mode"))
+    await hass.config_entries.async_reload(q.entry.entry_id)
+    await hass.async_block_till_done()
+    winter = q.eid("winter_mode")
+    assert winter == "switch.irrigazione_winter_mode"
+    assert hass.states.get(winter).attributes["friendly_name"] == "Irrigazione Modalità inverno"
+
+
+async def _v2_entry(hass, object_id: str):
+    entry = MockConfigEntry(domain=DOMAIN, version=2, title="Irrigazione", unique_id="q")
+    entry.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create(
+        "switch", DOMAIN, f"{entry.entry_id}_winter_mode", config_entry=entry,
+        suggested_object_id=object_id, original_name="Modalità inverno",
+    )
+    return entry
+
+
+async def test_migration_winter_id_to_english(hass: HomeAssistant):
+    entry = await _v2_entry(hass, "irrigazione_modalita_inverno")
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.version == 3
+    registry = er.async_get(hass)
+    assert registry.async_get_entity_id("switch", DOMAIN, f"{entry.entry_id}_winter_mode") == "switch.irrigazione_winter_mode"
+    assert registry.async_get("switch.irrigazione_modalita_inverno") is None
+    assert hass.states.get("switch.irrigazione_winter_mode").state == "off"
+
+
+async def test_migration_keeps_id_chosen_by_user(hass: HomeAssistant):
+    entry = await _v2_entry(hass, "inverno_giardino")
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.version == 3
+    assert er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"{entry.entry_id}_winter_mode") == "switch.inverno_giardino"

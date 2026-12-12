@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.1
+
+- Entity IDs are now always built from the English names, whatever the language chosen for Quench: `switch.<plant>_winter_mode`, `sensor.<area>_watered_this_week` and so on. Only display names follow the language. Before, an entity created after picking a language got its ID in that language
+- If 0.11.0 created the winter mode switch with a translated ID (for example `switch.irrigazione_modalita_inverno`), it is renamed to `..._winter_mode`. An ID you chose yourself is left alone. Other existing entities keep their IDs
+
 ## 0.11.0
 
 - New **Winter mode** switch. While it is on, Quench opens no valve and simulates no run, in every area, whatever the mode. It only turns on and off by hand. The dashboard shows a banner on top of Indicators, areas show the decision `winter`, and every skipped scheduled time is logged with that reason

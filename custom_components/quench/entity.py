@@ -21,11 +21,20 @@ class QuenchEntity(Entity):
     def __init__(self, runtime: QuenchRuntime) -> None:
         self.runtime = runtime
 
+    _object_id_name: str | None = None
+
     def _apply_name(self, key: str) -> None:
         # translation_key resta (stati, icone); il nome segue la lingua di Quench.
         platform = type(self).__module__.rsplit(".", 1)[-1]
         if name := self.runtime.name_for(platform, key):
             self._attr_name = name
+        self._object_id_name = self.runtime.english_name_for(platform, key)
+
+    @property
+    def suggested_object_id(self) -> str | None:
+        # L'entity ID segue il nome inglese (es. switch.irrigazione_winter_mode),
+        # non quello mostrato: così non cambia con la lingua.
+        return self._object_id_name or super().suggested_object_id
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(
