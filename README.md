@@ -10,8 +10,8 @@ temperature. Multi-zone, own schedule and valves, shadow mode to test safely.
 🇮🇹 [Leggi in italiano](README.it.md)
 
 > [!NOTE]
-> **Shadow mode.** Up to 0.3 Quench **never turns a switch on or off**. It
-> watches the area switches (driven by whatever you use today, Node-RED,
+> **Shadow mode.** Every area starts in shadow mode, where Quench **never
+> turns a switch on or off**. It watches the area switches (driven by whatever you use today, Node-RED,
 > Scheduler, automations), counts the water they give, keeps the weekly
 > balance and works out what it would do instead. You can run it next to
 > your current setup and compare before trusting it with the valves.
@@ -41,7 +41,7 @@ Copy `custom_components/quench` into `/config/custom_components/` and restart.
 2. Create the dashboard (below) and open its **Admin** view. Everything else is
    configured from there and can be changed at any time:
    - **System:** language (automatic, Italian, English) for the dashboard and
-     the entity names; temperature sensor and reference (yesterday's max, 3 or 7 day
+     the entity names (entity IDs always stay in English); temperature sensor and reference (yesterday's max, 3 or 7 day
      mean), daily, weekly and last-24h rain sensors, weather entity, rain
      threshold, table output (mm per week, minutes per day, multiplier) and the
      temperature table, edited row by row with a preview of today's value
@@ -114,7 +114,7 @@ temperature or date threshold.
 
 | Device | Entities |
 |---|---|
-| System | Status, Winter mode, Pause (days), Reference temperature, Table value, Rain in the balance, Rain forecast today |
+| System | Status, Winter mode, Pause (days), Reference temperature, Table value, Rain in the balance, Rain forecast 24 h |
 | Each area | Watered this week, Weekly need, Remaining need, Need covered, Quench run, Decision, Last watering, Last run duration, Quench at last run, Decision at last run, Area enabled, Manual duration, Manual start |
 
 When a real run starts, Quench stores the decision it had at that moment
@@ -147,7 +147,10 @@ strategy:
 - [x] 0.3 — dashboard with Indicators, Statistics and Admin views; setup moved out of the config flow
 - [x] 0.4 — schedule, active mode (queue, series/parallel, safety), services, events
 - [x] 0.9 — polish: icons, diagnostics, screenshots, docs
-- [ ] 1.0 — Marketplace catalog listing
+- [x] 0.10 — rain over the last 7 days
+- [x] 0.11 — winter mode
+- [x] 1.0 — first stable release
+- [ ] Marketplace catalog listing (in review)
 
 ## Security
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.0
+
+First stable release. No functional changes from 0.11.1: this is what 0.1 to 0.11 built, tested on last season's data and on a live system.
+
+- **Weekly water balance per area:** the reference temperature (yesterday's max, or the 3 or 7 day mean) goes through a temperature table to a weekly need. Rain, scheduled runs and manual watering are subtracted, and what is left becomes the next run
+- **Rain:** daily, weekly and last-24h rain sensors, the forecast from a weather entity, and a choice between the current week and the last 7 days
+- **Areas:** each with its own switches in series or in parallel, unit (mm or minutes), flow rate, durations, schedule and optional own table
+- **Shadow mode** to run next to an existing setup and compare. **Active mode** waters one area at a time and always turns the switches off, even after an error, a stop or a restart
+- **Winter mode** stops every automatism by hand until you turn it off
+- **Dashboard** with Indicators, Statistics and Admin views. All the setup is done in the Admin view, in Italian or English. Entity IDs always stay in English
+- **Services and events** to drive it from automations: `start_area`, `skip_next`, `stop_all`, `pause`, and run, skip and observation events
+- **Security:** audits of the Python code and of the dashboard script on every push and before every release. Releases are made only after the checks pass, and a weekly job verifies the latest one
+
 ## 0.11.1
 
 - Entity IDs are now always built from the English names, whatever the language chosen for Quench: `switch.<plant>_winter_mode`, `sensor.<area>_watered_this_week` and so on. Only display names follow the language. Before, an entity created after picking a language got its ID in that language
