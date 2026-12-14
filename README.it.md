@@ -12,8 +12,8 @@ modalità ombra per provarlo senza rischi.
 🇬🇧 [English](README.md)
 
 > [!NOTE]
-> **Modalità ombra.** Fino alla 0.3 Quench **non accende né spegne mai uno
-> switch**. Osserva gli switch delle aree (comandati da quello che usi oggi:
+> **Modalità ombra.** Ogni area parte in modalità ombra, in cui Quench **non
+> accende né spegne mai uno switch**. Osserva gli switch delle aree (comandati da quello che usi oggi:
 > Node-RED, Scheduler, automazioni), conta l'acqua data, tiene il bilancio
 > settimanale e calcola cosa farebbe lui. Puoi farlo girare accanto al tuo
 > impianto attuale e confrontare prima di affidargli le valvole.
@@ -43,7 +43,7 @@ Copia `custom_components/quench` in `/config/custom_components/` e riavvia.
 2. Crea la dashboard (sotto) e apri la vista **Admin**. Tutto il resto si
    configura da lì e si cambia quando vuoi:
    - **Impianto:** lingua (automatica, italiano, inglese) per la dashboard e i
-     nomi delle entità; sensore della temperatura e riferimento (massima di ieri,
+     nomi delle entità (gli entity ID restano sempre in inglese); sensore della temperatura e riferimento (massima di ieri,
      media di 3 o 7 giorni), sensori di pioggia giornaliera, settimanale e
      delle ultime 24 ore, entità meteo, soglia pioggia, output della tabella
      (mm a settimana, minuti al giorno, moltiplicatore) e tabella delle
@@ -117,7 +117,7 @@ tu: non dipende da temperatura o data.
 
 | Dispositivo | Entità |
 |---|---|
-| Impianto | Stato, Modalità inverno, Pausa (giorni), Temperatura di riferimento, Valore tabella, Pioggia nel bilancio, Pioggia prevista oggi |
+| Impianto | Stato, Modalità inverno, Pausa (giorni), Temperatura di riferimento, Valore tabella, Pioggia nel bilancio, Pioggia prevista 24 ore |
 | Ogni area | Irrigato settimana, Fabbisogno settimana, Fabbisogno residuo, Copertura fabbisogno, Run Quench, Decisione, Ultima irrigazione, Durata ultimo run, Quench all'ultimo run, Decisione all'ultimo run, Area abilitata, Durata manuale, Avvio manuale |
 
 Quando parte un run reale, Quench si segna la decisione che aveva in quel
